@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1418">
 <title>Astro Miners</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+<script>if(window.__APP){document.documentElement.classList.add('app');document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'}</script>
 <style>
+@font-face{font-family:"Chakra Petch";src:url(fonts/ChakraPetch-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Chakra Petch";src:url(fonts/ChakraPetch-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Chakra Petch";src:url(fonts/ChakraPetch-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
 /* VOICE: arcade cabinet in a mining outpost — gritty, warm, a little playful
    IDEA: the page is the ship's cockpit console; the game is the viewport
    PICTURE: live canvas belt of drifting asteroids, copper laser, glowing ore
@@ -23,7 +26,7 @@ header p{margin:0;color:var(--dim)}
 h2{font-size:22px;margin:0 0 12px}
 .view{position:relative;height:min(68vh,620px);min-height:380px;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#050c0f;touch-action:none;user-select:none;-webkit-user-select:none}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
-.hud{position:absolute;left:12px;right:120px;top:10px;display:flex;flex-wrap:wrap;gap:8px 18px;pointer-events:none;font-size:14px;text-shadow:0 1px 2px #000}
+.hud{position:absolute;left:12px;right:172px;top:10px;display:flex;flex-wrap:wrap;gap:8px 18px;pointer-events:none;font-size:14px;text-shadow:0 1px 2px #000}
 .hud b{font-size:17px}
 .bar{width:120px;height:8px;background:#ffffff22;border-radius:4px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;width:0;border-radius:4px}
@@ -59,6 +62,39 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .ores i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
 @media(max-width:600px){.view{height:62vh}.bar{width:84px}.hud{font-size:13px}}
+.btns{display:flex;flex-direction:column;align-items:center;gap:10px}
+.btns button{min-width:220px}
+.apponly,.closeguide{display:none}
+.pausebtn{position:absolute;top:10px;right:120px;width:42px;min-height:36px;height:36px;padding:0;display:grid;place-items:center;background:#000a}
+@media(max-width:600px){.pausebtn{right:12px}}
+#confirm{background:#050c0f}
+button.danger{background:#4a1a1a;border-color:#ff5d5d;color:#ffe9e9}
+.app .btns [hidden]{display:none}
+/* app mode: running inside the iOS app, full screen */
+.app,.app body{height:100%;overflow:hidden;overscroll-behavior:none}
+.app body{background:#050c0f;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.app *{touch-action:manipulation}
+.app .band{padding:0;max-width:none}
+.app header,.app footer,.app #reset,.app .mute{display:none}
+.app .apponly{display:inline-block}
+.app .view{position:fixed;inset:0;height:auto;min-height:0;border:0;border-radius:0}
+.app .hud{top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 12px);right:calc(env(safe-area-inset-right) + 72px)}
+.app .board{left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px)}
+.app .toast{bottom:auto;top:calc(env(safe-area-inset-top) + 110px)}
+.app .pausebtn{display:grid;place-items:center;position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 12px);width:48px;height:48px;padding:0;background:#000a}
+.app .start{overflow-y:auto;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+.app #shop{position:fixed;left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);max-height:40%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:#0a1418ee;border:1px solid var(--line);border-radius:14px;padding:10px 12px;transform:translateY(calc(100% + 60px));transition:transform .25s ease}
+.app .view.shop ~ #shop{transform:none}
+.app .view.shop .board{display:none}
+.app #shop .dock{margin:0}
+.app #shop .rail{margin-top:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.app .up{padding:8px 10px;gap:4px}
+.app .up .d{display:none}
+.app .up button{min-height:40px;font-size:14px}
+.app #guide{display:none;position:fixed;inset:0;z-index:10;max-width:none;overflow-y:auto;background:#050c0ff5;padding:calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 20px)}
+.app #guide.open{display:block}
+.app .closeguide{display:inline-block;margin-top:20px;min-width:220px}
+@media(max-height:500px){.app .start h3{font-size:24px}.app .start p{font-size:14px;margin-bottom:10px}}
 </style>
 </head>
 <body>
@@ -76,33 +112,65 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
       <div>Hull<div class="bar"><i id="hlb" style="background:var(--ice)"></i></div></div>
       <div>Fuel<div class="bar"><i id="flb" style="background:var(--gold)"></i></div></div>
       <div>Depth<br><b id="dp">0</b> km</div>
-      <div>Shift<br><b id="tm">5:00</b></div>
+      <div><span id="tml">Shift</span><br><b id="tm">5:00</b></div>
     </div>
     <button class="mute" id="mute" aria-pressed="false">Sound on</button>
+    <button class="pausebtn" id="pausebtn" aria-label="Pause"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><rect x="2" width="4" height="18" rx="1" fill="currentColor"/><rect x="10" width="4" height="18" rx="1" fill="currentColor"/></svg></button>
     <div class="board" id="board"></div>
     <div class="toast" id="toast"></div>
     <div class="start" id="start">
       <div>
-        <h3 id="st-h">Shift starts now</h3>
-        <p id="st-p">Each shift lasts 5 minutes. Out-earn the three rival miners, and only ore you sell at the station counts. Hold to fly toward your finger or cursor (or use WASD / arrows); your laser mines by itself. Watch your fuel.</p>
+        <h3 id="st-h">Choose your run</h3>
+        <p id="st-p">Each shift lasts 5 minutes. Out-earn the three rival miners, and only ore you sell at the station counts. Hold the mouse to fly toward the cursor, drag anywhere on a touch screen, or use WASD / arrows; your laser mines by itself. Watch your fuel.</p>
         <div class="results" id="st-r"></div>
-        <button class="go" id="go">Launch</button>
+        <div class="btns">
+          <button class="go" id="go">Race the rivals</button>
+          <button id="roam">Free roam</button>
+          <button class="apponly" id="help">How to play</button>
+          <button class="apponly" id="stseason" hidden>New season</button>
+        </div>
+      </div>
+    </div>
+    <div class="start" id="pause" hidden>
+      <div>
+        <h3>Paused</h3>
+        <div class="btns">
+          <button class="go" id="resume">Resume</button>
+          <button id="psound" aria-pressed="false">Sound on</button>
+          <button class="apponly" id="phelp">How to play</button>
+          <button id="pmenu">Main menu</button>
+          <button id="preset">New season</button>
+        </div>
+      </div>
+    </div>
+    <div class="start" id="confirm" hidden>
+      <div>
+        <h3>Start a new season?</h3>
+        <p>This wipes your credits, ship upgrades, wins and the rivals’ progress. It can’t be undone.</p>
+        <div class="btns">
+          <button class="danger" id="cyes">Wipe and start over</button>
+          <button id="cno">Cancel</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="dock" id="dock">Fly back to the <b>station</b> to sell ore and buy upgrades.</div>
-  <div class="rail" id="rail"></div>
+  <div id="shop">
+    <div class="dock" id="dock">Fly back to the <b>station</b> to sell ore and buy upgrades.</div>
+    <div class="rail" id="rail"></div>
+  </div>
   <button class="reset" id="reset">New season (reset everything)</button>
 </div>
 
-<div class="band">
+<div class="band" id="guide">
   <h2>Field guide</h2>
   <div class="guide">
     <p><b>Deeper pays more.</b> Rocks near the station are mostly copper. Push past 8 km for ice, 16 km for gold, and 26 km if you want the purple stuff.</p>
-    <p><b>Know your rivals.</b> <span style="color:#7dffb0">Pip</span> plays it safe near home. <span style="color:#ff5d8f">Juno</span> chases the deep, rich rock. <span style="color:#f2f2f2">Vex</span> tails you and grabs ore you knock loose. They all learn which depths pay best and upgrade as they earn.</p>
+    <p><b>Know your rivals.</b> <span style="color:#7dffb0">Pip</span> plays it safe near home. <span style="color:#ff5d8f">Juno</span> chases the deep, rich rock. <span style="color:#f2f2f2">Vex</span> tails you and grabs ore you knock loose. They all learn which depths pay best and upgrade as they earn. Fly out with a full hold and they may ram you: a red ring means a rival is charging, so dodge or hurry back to the station, where you're safe.</p>
     <p><b>Beat the clock.</b> Shifts last 5 minutes and only sold ore counts, so get home before time runs out. Winning a shift pays a bonus. Thrusting burns fuel, and the station refuels you. Run dry and you limp home on reserve thrusters.</p>
-    <p><b>Mind your speed.</b> Ramming a rock dents the hull. If the hull hits zero you're towed home and the cargo is lost.</p>
+    <p><b>Mind your speed.</b> Ramming a rock dents the hull and shakes ore loose from your hold. Harder hits spill more, and Vex loves free ore. If the hull hits zero you're towed home and the cargo is lost.</p>
+    <p><b>Heavy hauls are slow.</b> The fuller your hold, the slower you accelerate and the lower your top speed. Engine upgrades help.</p>
+    <p><b>Two ways to play.</b> Race the rivals for a 5-minute shift, or free roam with no clock. Out there, rocks drift faster the deeper you go and your fuel tank is the only limit. Credits and upgrades are shared.</p>
     <div><b>Ore prices</b>
       <div class="ores">
         <span><i style="background:var(--cu)"></i>Copper 5</span>
@@ -112,6 +180,7 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
       </div>
     </div>
   </div>
+  <button class="closeguide" id="closeguide">Got it</button>
 </div>
 <footer class="band">astro-miners.com · progress saves in this browser</footer>
 
@@ -119,6 +188,13 @@ footer{color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),view=document.getElementById('view');
 const $=id=>document.getElementById(id);
+const APP=window.__APP||null;
+const native=m=>{try{webkit.messageHandlers.app.postMessage(m)}catch(e){}};
+const store={
+  get:k=>{if(APP)return Object.prototype.hasOwnProperty.call(APP.store,k)?APP.store[k]:null;try{return localStorage.getItem(k)}catch(e){return null}},
+  set:(k,v)=>{if(APP){APP.store[k]=v;native({t:'set',k,v});return}try{localStorage.setItem(k,v)}catch(e){}}
+};
+const hap=s=>{if(APP)native({t:'haptic',s})};
 const ORES=[{n:'Copper',c:'#ff7a3d',v:5},{n:'Ice',c:'#8fe3ff',v:9},{n:'Gold',c:'#ffd23f',v:22},{n:'Voidstone',c:'#c08cff',v:60}];
 const BANDS=[[300,800],[800,1600],[1600,2600],[2600,3600]];
 const UPS=[
@@ -134,21 +210,24 @@ const BOTDEF=[
   {name:'Juno',c:'#ff5d8f',kind:'greedy',bands:[0,1,2,3],q:[1,3,6,10]},
   {name:'Vex',c:'#f2f2f2',kind:'thief',bands:[0,1,2,3],q:[4,4,4,4]}
 ];
+const RAM_CHANCE={cautious:.0015,greedy:.004,thief:.01}; // per frame, once a rival is close to a loaded player
 const fresh=()=>({cr:0,earned:0,lv:{laser:0,cargo:0,magnet:0,hull:0,engine:0,tank:0},best:0,wins:0,bots:BOTDEF.map(b=>({earned:0,q:b.q.slice()}))});
 let save=fresh();
-try{const s=JSON.parse(localStorage.getItem('astro-miners')||'null');if(s&&s.lv){save=Object.assign(fresh(),s);save.lv=Object.assign(fresh().lv,s.lv);if(!Array.isArray(save.bots)||save.bots.length!==3)save.bots=fresh().bots}}catch(e){}
-const persist=()=>{try{localStorage.setItem('astro-miners',JSON.stringify(save))}catch(e){}};
+try{const s=JSON.parse(store.get('astro-miners')||'null');if(s&&s.lv){save=Object.assign(fresh(),s);save.lv=Object.assign(fresh().lv,s.lv);if(!Array.isArray(save.bots)||save.bots.length!==3)save.bots=fresh().bots}}catch(e){}
+const persist=()=>store.set('astro-miners',JSON.stringify(save));
 const st=()=>{const l=save.lv;return{dps:22*1.45**l.laser,range:150+18*l.laser,cap:20+15*l.cargo,mag:70+30*l.magnet,hull:100+50*l.hull,acc:.16+.035*l.engine,max:4.2+.8*l.engine,fuel:100+45*l.tank}};
 const cost=u=>Math.round(u.base*1.75**save.lv[u.k]);
 
-let W=0,H=0,DPR=1;
-const resize=()=>{DPR=Math.min(2,devicePixelRatio||1);W=view.clientWidth;H=view.clientHeight;cv.width=W*DPR;cv.height=H*DPR};
+let W=0,H=0,DPR=1,SA={r:0,b:0};
+const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(probe);
+const resize=()=>{DPR=Math.min(2,devicePixelRatio||1);W=view.clientWidth;H=view.clientHeight;cv.width=W*DPR;cv.height=H*DPR;
+  if(APP){const cs=getComputedStyle(probe);SA={r:parseFloat(cs.paddingRight)||0,b:parseFloat(cs.paddingBottom)||0}}};
 const ro=new ResizeObserver(resize);ro.observe(view);resize();
 
 const stars=Array.from({length:220},()=>({x:Math.random()*2000,y:Math.random()*2000,z:Math.random()*.6+.15}));
 const ship={x:0,y:120,vx:0,vy:0,a:-Math.PI/2,hull:100,cargo:[0,0,0,0],inv:0,fuel:100};
 const SHIFT=300*60;let shiftT=0,shiftMe=0,fuelWarn=false,fuelOut=false;
-let rocks=[],chunks=[],sparks=[],target=null,running=false,keys={},ptr=null,docked=false,frame=0,lastRank=0,vexTalk=0;
+let rocks=[],chunks=[],sparks=[],target=null,running=false,paused=false,mode='race',roamRecord=0,recordHit=false,keys={},ptr=null,joy=null,docked=false,frame=0,lastRank=0,vexTalk=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const cargoN=()=>ship.cargo.reduce((a,b)=>a+b,0);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -156,7 +235,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
 // ---- audio (synthesized, no files)
 const SFX={ctx:null,on:true,master:null,laser:null,laserG:null,thrG:null};
-try{SFX.on=localStorage.getItem('astro-miners-mute')!=='1'}catch(e){}
+SFX.on=store.get('astro-miners-mute')!=='1';
 function audioInit(){
   if(SFX.ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   const c=new AC();SFX.ctx=c;SFX.master=c.createGain();SFX.master.gain.value=SFX.on?.5:0;SFX.master.connect(c.destination);
@@ -177,11 +256,11 @@ let pickT=0;
 const sfx={
   pick(o){const now=performance.now();if(now-pickT<45)return;pickT=now;tone(660+o*180+Math.random()*40,.08,'triangle',.12,1.5)},
   crack(near){if(near)burst(.35,.35,500)},
-  sell(){[523,659,784,1046].forEach((f,i)=>tone(f,.18,'triangle',.18,1,i*.07))},
-  clang(){tone(140,.3,'square',.25,.5);burst(.2,.3,900)},
-  wreck(){burst(1.1,.6,300);tone(220,.9,'sawtooth',.25,.2)},
-  buy(){tone(440,.1,'square',.12,1);tone(880,.16,'square',.12,1,.08)},
-  alert(){tone(988,.09,'sine',.15);tone(740,.14,'sine',.15,1,.1)},
+  sell(){[523,659,784,1046].forEach((f,i)=>tone(f,.18,'triangle',.18,1,i*.07));hap('success')},
+  clang(){tone(140,.3,'square',.25,.5);burst(.2,.3,900);hap('medium')},
+  wreck(){burst(1.1,.6,300);tone(220,.9,'sawtooth',.25,.2);hap('error')},
+  buy(){tone(440,.1,'square',.12,1);tone(880,.16,'square',.12,1,.08);hap('light')},
+  alert(){tone(988,.09,'sine',.15);tone(740,.14,'sine',.15,1,.1);hap('warning')},
   taunt(){tone(300,.12,'sawtooth',.12,1.6);tone(240,.18,'sawtooth',.12,.7,.12)}
 };
 function audioFrame(mining,thrust,near){
@@ -189,7 +268,9 @@ function audioFrame(mining,thrust,near){
   SFX.laserG.gain.setTargetAtTime(mining?.06:0,t,.03);SFX.laser.frequency.setTargetAtTime(mining?105+Math.random()*12:90,t,.05);
   SFX.thrG.gain.setTargetAtTime(thrust?.07:0,t,.06);
 }
-function setMute(on){SFX.on=on;if(SFX.master)SFX.master.gain.value=on?.5:0;$('mute').textContent=on?'Sound on':'Sound off';$('mute').setAttribute('aria-pressed',String(!on));try{localStorage.setItem('astro-miners-mute',on?'0':'1')}catch(e){}}
+function setMute(on){SFX.on=on;if(SFX.master)SFX.master.gain.value=on?.5:0;
+  for(const id of ['mute','psound']){$(id).textContent=on?'Sound on':'Sound off';$(id).setAttribute('aria-pressed',String(!on))}
+  store.set('astro-miners-mute',on?'0':'1')}
 
 // ---- rivals
 const bots=BOTDEF.map((d,i)=>{const a=i*2.1;return{...d,mem:save.bots[i],x:Math.cos(a)*60,y:Math.sin(a)*60,vx:0,vy:0,a,cargo:0,val:0,state:'seek',band:0,wp:null,t:null,chunk:null,tripStart:0}});
@@ -214,8 +295,19 @@ function steer(b,gx,gy,S){
 }
 function botUpdate(b){
   const S=bst(b);
-  if(b.cargo>=S.cap&&b.state!=='home')b.state='home';
-  if(b.state==='home'){
+  if(b.ramCd>0)b.ramCd--;
+  if(b.state!=='ram'&&b.state!=='home'&&!b.ramCd&&cargoN()>=5&&Math.hypot(ship.x,ship.y)>220&&dist(b,ship)<550&&Math.random()<RAM_CHANCE[b.kind]){
+    b.state='ram';b.ramT=240;b.hitYou=false;toast(b.name+' is coming at you!');sfx.taunt();hap('warning')}
+  if(b.state!=='home'&&b.state!=='ram'&&b.cargo>0){
+    // cash in before the race clock runs out, or when a trip drags on
+    const secsHome=Math.hypot(b.x,b.y)/(S.max*60*.8)+6,tripSecs=(frame-b.tripStart)/60;
+    if(b.cargo>=S.cap||tripSecs>100||(mode==='race'&&(SHIFT-shiftT)/60<secsHome))b.state='home'}
+  if(b.state==='ram'){
+    // charge at where you're heading; give up after a hit, 4 s, or once you reach the station
+    b.ramT--;const lead=Math.min(30,dist(b,ship)/5),dx=ship.x+ship.vx*lead-b.x,dy=ship.y+ship.vy*lead-b.y,m=Math.hypot(dx,dy)||1;
+    b.vx+=dx/m*S.acc*1.8;b.vy+=dy/m*S.acc*1.8;
+    if(b.ramT<=0||b.hitYou||dist(b,ship)>700||Math.hypot(ship.x,ship.y)<150){b.state='seek';b.ramCd=1500+(Math.random()*900|0)}
+  }else if(b.state==='home'){
     steer(b,0,0,S);
     if(Math.hypot(b.x,b.y)<80){
       const secs=Math.max(5,(frame-b.tripStart)/60),rate=b.val/secs;
@@ -225,7 +317,7 @@ function botUpdate(b){
   }else{
     // look for loose ore first
     let best=null,bd=b.kind==='thief'?480:220;
-    for(const c of chunks){const d=dist(b,c);let score=d;if(b.kind==='thief'&&dist(c,ship)<260)score*=.4;if(score<bd){bd=score;best=c}}
+    for(const c of chunks){if(c.botLock>0||c.t>1e8)continue;const d=dist(b,c);let score=d;if(b.kind==='thief'&&dist(c,ship)<260)score*=.4;if(score<bd){bd=score;best=c}}
     b.chunk=best;
     if(best){b.state='grab';steer(b,best.x,best.y,S)}
     else{
@@ -243,12 +335,12 @@ function botUpdate(b){
       }
     }
   }
-  const sp=Math.hypot(b.vx,b.vy);if(sp>S.max){b.vx*=S.max/sp;b.vy*=S.max/sp}
+  const top=b.state==='ram'?S.max+1.6:S.max,sp=Math.hypot(b.vx,b.vy);if(sp>top){b.vx*=top/sp;b.vy*=top/sp}
   b.vx*=.985;b.vy*=.985;b.x+=b.vx;b.y+=b.vy;
   if(sp>.3&&b.state!=='mine')b.a=Math.atan2(b.vy,b.vx);else if(b.t)b.a=Math.atan2(b.t.y-b.y,b.t.x-b.x);
   for(const r of rocks){const dx=b.x-r.x,dy=b.y-r.y,d=Math.hypot(dx,dy);if(d<r.r+11){b.x=r.x+dx/d*(r.r+11);b.y=r.y+dy/d*(r.r+11)}}
   // pick up ore
-  if(b.cargo<S.cap)for(const c of chunks){if(c.t>1e8)continue;const d=dist(b,c);
+  if(b.cargo<S.cap)for(const c of chunks){if(c.t>1e8||c.botLock>0)continue;const d=dist(b,c);
     if(d<60){c.vx+=(b.x-c.x)/d*.45;c.vy+=(b.y-c.y)/d*.45}
     if(d<14){b.cargo++;b.val+=ORES[c.o].v;c.t=1e9;
       if(b.kind==='thief'&&c.by==='you'&&frame>vexTalk&&dist(b,ship)<500){vexTalk=frame+900;sfx.taunt();toast(['Vex: thanks for the ore!','Vex: finders keepers.','Vex: you missed a bit.'][Math.random()*3|0])}}}
@@ -259,12 +351,15 @@ function oreFor(d){const r=Math.random();
   if(d>2600&&r<.18)return 3;if(d>1600&&r<.3)return 2;if(d>800&&r<.45)return 1;return r<.15&&d<400?-1:0}
 function makeRock(x,y,r){const d=Math.hypot(x,y),n=9+(r/6|0),pts=[];
   for(let i=0;i<n;i++)pts.push(rnd(.75,1.1));
-  const k={x,y,r,vx:rnd(-.35,.35),vy:rnd(-.35,.35),rot:rnd(0,6.3),spin:rnd(-.01,.01),pts,ore:oreFor(d),hp:r*r*.09*(1+d/1500),hit:0,last:null};k.max=k.hp;return k}
+  const drift=.35*(1+d/2500);
+  const k={x,y,r,vx:rnd(-drift,drift),vy:rnd(-drift,drift),rot:rnd(0,6.3),spin:rnd(-.01,.01),pts,ore:oreFor(d),hp:r*r*.09*(1+d/1500),hit:0,last:null};k.max=k.hp;return k}
 const anchors=()=>[ship,...bots];
-let spawnI=0;
-function spawnAround(){const A=anchors(),a0=A[spawnI++%A.length],minD=a0===ship?Math.max(W,H)*.7:250,ang=rnd(0,6.3),dd=rnd(minD,minD+600);
+// rivals get rocks spawned on their outward side, so deep zones aren't empty while they work there
+function spawnNear(a0){const you=a0===ship,minD=you?Math.max(W,H)*.7:250,dd=rnd(minD,minD+600),
+    ang=you?rnd(0,6.3):Math.atan2(a0.y,a0.x)+rnd(-1.8,1.8);
   const x=a0.x+Math.cos(ang)*dd,y=a0.y+Math.sin(ang)*dd;
-  if(Math.hypot(x,y)<260)return;if(a0!==ship&&Math.hypot(x-ship.x,y-ship.y)<Math.max(W,H)*.6)return;rocks.push(makeRock(x,y,rnd(16,46)))}
+  if(Math.hypot(x,y)<260)return false;if(!you&&Math.hypot(x-ship.x,y-ship.y)<Math.max(W,H)*.6)return false;
+  rocks.push(makeRock(x,y,rnd(16,46)));return true}
 function seed(){rocks=[];for(let i=0;i<50;i++){const a=rnd(0,6.3),d=rnd(300,1300);rocks.push(makeRock(Math.cos(a)*d,Math.sin(a)*d,rnd(16,46)))}}
 
 function breakRock(r){
@@ -282,22 +377,55 @@ function wreck(){
   toast('Hull breached — towed home, cargo lost');
 }
 
+// a hard hit knocks ore out of the hold; it can't be re-grabbed for 1.5 s, but rivals can take it
+function spill(rel){const n=cargoN();if(!n)return 0;
+  const lose=Math.min(n,Math.max(1,Math.round(n*Math.min(.5,.07*rel))));
+  for(let k=0;k<lose;k++){let r=Math.random()*cargoN(),i=0;while(r>=ship.cargo[i]){r-=ship.cargo[i];i++}
+    ship.cargo[i]--;const a=rnd(0,6.283),s=rnd(1.5,3);
+    chunks.push({x:ship.x,y:ship.y,vx:Math.cos(a)*s+ship.vx*.3,vy:Math.sin(a)*s+ship.vy*.3,o:i,t:0,by:'you',lock:90})}
+  return lose}
+
+// ships bump each other; a hard hit knocks ore out of the rival's hold (you can grab it at once, rivals must wait 1 s)
+function shipBumps(){
+  for(const b of bots){if(b.bump>0)b.bump--;
+    const dx=ship.x-b.x,dy=ship.y-b.y,d=Math.hypot(dx,dy);if(d>=24||d===0)continue;b.hitYou=true;
+    const nx=dx/d,ny=dy/d,push=(24-d)/2;ship.x+=nx*push;ship.y+=ny*push;b.x-=nx*push;b.y-=ny*push;
+    const rel=(b.vx-ship.vx)*nx+(b.vy-ship.vy)*ny;if(rel<=0)continue;
+    ship.vx+=nx*rel;ship.vy+=ny*rel;b.vx-=nx*rel;b.vy-=ny*rel;
+    if(rel<1.2||b.bump>0)continue;b.bump=30;
+    let knocked=0;
+    if(b.cargo>0){const lose=Math.min(b.cargo,Math.max(1,Math.round(b.cargo*Math.min(.6,.12*rel)))),avg=b.val/b.cargo;
+      const o=ORES.reduce((best,x,i)=>Math.abs(x.v-avg)<Math.abs(ORES[best].v-avg)?i:best,0);
+      for(let k=0;k<lose;k++){const a=rnd(0,6.283),s=rnd(1.5,3);
+        chunks.push({x:b.x,y:b.y,vx:Math.cos(a)*s+b.vx*.3,vy:Math.sin(a)*s+b.vy*.3,o,t:0,by:'bot',botLock:60})}
+      b.cargo-=lose;b.val=Math.max(0,b.val-lose*ORES[o].v);knocked=lose}
+    let lost=0;if(!ship.inv){ship.hull-=rel*4;ship.inv=30;lost=spill(rel*.6);if(ship.hull<=0)wreck()}
+    toast(knocked?'Bump! '+b.name+' dropped '+knocked+' ore'+(lost?', you lost '+lost:''):'Bump! '+b.name+(lost?' — you lost '+lost+' ore':''));
+    sfx.clang();
+    for(let i=0;i<10;i++)sparks.push({x:(ship.x+b.x)/2,y:(ship.y+b.y)/2,vx:rnd(-3,3),vy:rnd(-3,3),l:rnd(14,26),c:'#ffd23f'})}
+}
+
 function update(){
   frame++;shiftT++;const S=st();
-  const left=SHIFT-shiftT;
-  if(left===30*60){toast('30 seconds — get home and sell!');sfx.alert()}
-  if(left<=0){endShift();return}
+  if(mode==='race'){const left=SHIFT-shiftT;
+    if(left===30*60){toast('30 seconds — get home and sell!');sfx.alert()}
+    if(left<=0){endShift();return}}
   let ax=0,ay=0;
   if(keys.ArrowLeft||keys.a)ax--;if(keys.ArrowRight||keys.d)ax++;if(keys.ArrowUp||keys.w)ay--;if(keys.ArrowDown||keys.s)ay++;
-  if(ptr){const dx=ptr.x-W/2,dy=ptr.y-H/2,m=Math.hypot(dx,dy);if(m>18){ax=dx/m;ay=dy/m}}
+  const load=cargoN()/S.cap;
+  let thr=1,maxSp=S.max*(1-.25*load);
+  if(joy){const dx=joy.x-joy.bx,dy=joy.y-joy.by,m=Math.hypot(dx,dy);
+    if(m>JOY_DEAD){ax=dx/m;ay=dy/m;thr=Math.min(1,(m-JOY_DEAD)/(JOY_R-JOY_DEAD));maxSp*=Math.max(.35,thr)}}
+  else if(ptr){const dx=ptr.x-W/2,dy=ptr.y-H/2,m=Math.hypot(dx,dy);if(m>18){ax=dx/m;ay=dy/m}}
   const am=Math.hypot(ax,ay);
-  const pow=ship.fuel>0?1:.2;
+  const pow=(ship.fuel>0?1:.2)*thr*(1-.35*load);
   if(am){ship.vx+=ax/am*S.acc*pow;ship.vy+=ay/am*S.acc*pow;ship.a=Math.atan2(ship.vy,ship.vx);
-    ship.fuel=Math.max(0,ship.fuel-.07);
+    ship.fuel=Math.max(0,ship.fuel-.07*thr);
     if(ship.fuel<S.fuel*.25&&!fuelWarn){fuelWarn=true;toast('Fuel low — head home');sfx.alert()}
     if(ship.fuel<=0&&!fuelOut){fuelOut=true;toast('Out of fuel — reserve thrusters only');sfx.clang()}
     if(ship.fuel>0&&Math.random()<.6)sparks.push({x:ship.x-Math.cos(ship.a)*12,y:ship.y-Math.sin(ship.a)*12,vx:-ship.vx*.3+rnd(-.4,.4),vy:-ship.vy*.3+rnd(-.4,.4),l:14,c:'#8fe3ff'})}
-  const sp=Math.hypot(ship.vx,ship.vy);if(sp>S.max){ship.vx*=S.max/sp;ship.vy*=S.max/sp}
+  let sp=Math.hypot(ship.vx,ship.vy);if(sp>S.max){ship.vx*=S.max/sp;ship.vy*=S.max/sp;sp=S.max}
+  if(sp>maxSp){const k=Math.max(maxSp/sp,.97);ship.vx*=k;ship.vy*=k} // light joystick push or a heavy hold eases you down to a slower cruise
   ship.vx*=.985;ship.vy*=.985;ship.x+=ship.vx;ship.y+=ship.vy;if(ship.inv>0)ship.inv--;
 
   const ds=Math.hypot(ship.x,ship.y),nowDock=ds<90;
@@ -305,13 +433,15 @@ function update(){
   if(nowDock){ship.hull=Math.min(S.hull,ship.hull+.5);ship.fuel=Math.min(S.fuel,ship.fuel+1.5);fuelWarn=fuelOut=false}
   if(nowDock!==docked){docked=nowDock;renderRail()}
   save.best=Math.max(save.best,ds);
+  if(mode==='roam'&&!recordHit&&roamRecord>=300&&ds>roamRecord){recordHit=true;toast('New depth record!');sfx.sell()}
 
   for(const r of rocks){r.x+=r.vx;r.y+=r.vy;r.rot+=r.spin;if(r.hit>0)r.hit--;
     const dx=ship.x-r.x,dy=ship.y-r.y,d=Math.hypot(dx,dy);
     if(d<r.r+11){const nx=dx/d,ny=dy/d,rel=(ship.vx-r.vx)*-nx+(ship.vy-r.vy)*-ny;
       ship.x=r.x+nx*(r.r+11);ship.y=r.y+ny*(r.r+11);
       if(rel>0){ship.vx+=nx*rel*1.6;ship.vy+=ny*rel*1.6;
-        if(rel>1.4&&!ship.inv){ship.hull-=rel*7;ship.inv=30;toast('Clang!');sfx.clang();if(ship.hull<=0)wreck()}}}}
+        if(rel>1.4&&!ship.inv){ship.hull-=rel*7;ship.inv=30;const lost=spill(rel);
+          toast(lost?'Clang! Spilled '+lost+' ore':'Clang!');sfx.clang();if(ship.hull<=0)wreck()}}}}
   target=null;let bd=S.range;
   for(const r of rocks){const d=Math.hypot(r.x-ship.x,r.y-ship.y)-r.r;if(d<bd){bd=d;target=r}}
   if(target&&cargoN()<S.cap){target.hp-=S.dps/60;target.hit=3;target.last=null;
@@ -320,15 +450,17 @@ function update(){
   else if(target&&Math.random()<.01)toast('Cargo full — head home');
 
   bots.forEach(botUpdate);
+  shipBumps();
 
   const A=anchors();
   rocks=rocks.filter(r=>{if(r.hp<=0){breakRock(r);return false}return A.some(a=>Math.hypot(r.x-a.x,r.y-a.y)<1800)});
-  let guard=0;while(rocks.length<44+16*bots.length&&guard++<40)spawnAround();
+  if(frame%10===0)for(const a of A){let n=0;for(const r of rocks)if(Math.abs(r.x-a.x)<900&&Math.abs(r.y-a.y)<900)n++;
+    for(let g=0;n<(a===ship?30:16)&&g<8&&rocks.length<160;g++)if(spawnNear(a))n++}
 
-  for(const c of chunks){c.t++;const dx=ship.x-c.x,dy=ship.y-c.y,d=Math.hypot(dx,dy);
-    if(d<S.mag&&cargoN()<S.cap){c.vx+=dx/d*.5;c.vy+=dy/d*.5}
+  for(const c of chunks){c.t++;if(c.lock>0)c.lock--;if(c.botLock>0)c.botLock--;const dx=ship.x-c.x,dy=ship.y-c.y,d=Math.hypot(dx,dy),grab=!c.lock&&cargoN()<S.cap;
+    if(d<S.mag&&grab){c.vx+=dx/d*.5;c.vy+=dy/d*.5}
     c.vx*=.96;c.vy*=.96;c.x+=c.vx;c.y+=c.vy;
-    if(d<14&&cargoN()<S.cap&&c.t<1e8){ship.cargo[c.o]++;c.t=1e9;sfx.pick(c.o)}}
+    if(d<14&&grab&&c.t<1e8){ship.cargo[c.o]++;c.t=1e9;sfx.pick(c.o)}}
   audioFrame(!!(target&&cargoN()<S.cap),!!am&&ship.fuel>0);
   chunks=chunks.filter(c=>c.t<2400);
   for(const p of sparks){p.x+=p.vx;p.y+=p.vy;p.l--}
@@ -377,6 +509,7 @@ function draw(){
   ctx.font='600 12px "Chakra Petch",sans-serif';ctx.textAlign='center';
   for(const b of bots){if(!vis(b.x,b.y,300))continue;
     if(b.state==='mine'&&b.t)beam(b.x,b.y,b.t.x,b.t.y,b.c);
+    if(b.state==='ram'){ctx.strokeStyle='#ff5d5d';ctx.lineWidth=3;ctx.globalAlpha=.55+.45*Math.sin(t*14);ctx.beginPath();ctx.arc(b.x,b.y,24,0,6.283);ctx.stroke();ctx.globalAlpha=1}
     drawShip(b.x,b.y,b.a,'#9fb3ad',b.c);
     ctx.fillStyle=b.c;ctx.fillText(b.name,b.x,b.y-20)}
   if(target&&cargoN()<S.cap)beam(ship.x+Math.cos(ship.a)*10,ship.y+Math.sin(ship.a)*10,target.x,target.y,'#ff7a3d');
@@ -391,51 +524,91 @@ function draw(){
   if(ds>Math.min(W,H)*.45){const a=Math.atan2(-ship.y,-ship.x),rx=W/2+Math.cos(a)*(Math.min(W,H)/2-34),ry=H/2+Math.sin(a)*(Math.min(W,H)/2-34);
     ctx.save();ctx.translate(rx,ry);ctx.rotate(a);ctx.fillStyle=cargoN()>=S.cap?'#ff7a3d':'#8fe3ff';ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-6,-8);ctx.lineTo(-6,8);ctx.fill();ctx.restore()}
 
+  if(joy){const dx=joy.x-joy.bx,dy=joy.y-joy.by;
+    ctx.globalAlpha=.55;ctx.fillStyle='#8fe3ff1a';ctx.strokeStyle='#8fe3ff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(joy.bx,joy.by,JOY_R,0,6.283);ctx.fill();ctx.stroke();
+    ctx.globalAlpha=.9;ctx.fillStyle='#ff7a3d';ctx.beginPath();ctx.arc(joy.bx+dx,joy.by+dy,24,0,6.283);ctx.fill();
+    ctx.globalAlpha=1}
+
+  // red edge arrow for an attacker that's off screen
+  for(const b of bots){if(b.state!=='ram'||(Math.abs(b.x-ship.x)<W/2-20&&Math.abs(b.y-ship.y)<H/2-20))continue;
+    const a=Math.atan2(b.y-ship.y,b.x-ship.x),rr=Math.min(W,H)/2-34;
+    ctx.save();ctx.translate(W/2+Math.cos(a)*rr,H/2+Math.sin(a)*rr);ctx.rotate(a);ctx.fillStyle='#ff5d5d';
+    ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-6,-8);ctx.lineTo(-6,8);ctx.fill();ctx.restore()}
+
   // radar
-  const R=W<600?42:56,cx=W-R-12,cy=H-R-12,sc=R/3600;
+  const R=W<600?42:56,cx=W-R-12-SA.r,cy=H-R-12-SA.b,sc=R/3600;
   ctx.fillStyle='#000a';ctx.strokeStyle='#1f3a43';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,R,0,6.283);ctx.fill();ctx.stroke();
   for(const b of BANDS){ctx.strokeStyle='#ffffff10';ctx.beginPath();ctx.arc(cx,cy,b[1]*sc,0,6.283);ctx.stroke()}
   const dot=(x,y,c,s)=>{const m=Math.hypot(x,y),k=m*sc>R-3?(R-3)/(m*sc):1;ctx.fillStyle=c;ctx.beginPath();ctx.arc(cx+x*sc*k,cy+y*sc*k,s,0,6.283);ctx.fill()};
   dot(0,0,'#8fe3ff',2.5);bots.forEach(b=>dot(b.x,b.y,b.c,2.5));dot(ship.x,ship.y,'#ff7a3d',3);
 
   $('cr').textContent=Math.floor(save.cr).toLocaleString();
-  $('cgt').textContent=cargoN()+'/'+S.cap;
+  $('cgt').textContent=cargoN()+'/'+S.cap+(cargoN()>=S.cap*.6?' · heavy':'');
   $('cgb').style.width=Math.min(100,cargoN()/S.cap*100)+'%';
   $('hlb').style.width=Math.max(0,ship.hull/S.hull*100)+'%';
   $('dp').textContent=(ds/100).toFixed(1);
   $('flb').style.width=Math.max(0,ship.fuel/S.fuel*100)+'%';$('flb').style.background=ship.fuel<S.fuel*.25?'#ff5d5d':'var(--gold)';
-  const sl=Math.max(0,Math.ceil((SHIFT-shiftT)/60));$('tm').textContent=(sl/60|0)+':'+String(sl%60).padStart(2,'0');$('tm').style.color=sl<=30?'#ff5d5d':'';
+  if(mode==='roam'){$('tm').textContent=(save.best/100).toFixed(1)+' km';$('tm').style.color=''}
+  else{const sl=Math.max(0,Math.ceil((SHIFT-shiftT)/60));$('tm').textContent=(sl/60|0)+':'+String(sl%60).padStart(2,'0');$('tm').style.color=sl<=30?'#ff5d5d':''}
 }
 
 function renderBoard(){
-  const rows=[{n:'You',e:shiftMe,me:true,note:''},...bots.map(b=>{const fav=b.bands.reduce((x,i)=>b.mem.q[i]>b.mem.q[x]?i:x,b.bands[0]);
-    return{n:b.name,e:b.shift||0,c:b.c,note:b.kind==='thief'?'tailing you':'likes '+(BANDS[fav][0]/100)+'–'+(BANDS[fav][1]/100)+' km'}})].sort((a,b)=>b.e-a.e);
-  $('board').innerHTML='<i>This shift</i>'+rows.map(r=>`<div class="${r.me?'me':''}"><span style="${r.c?'color:'+r.c:''}">${r.n}${r.note?' <i>'+r.note+'</i>':''}</span><span>${Math.floor(r.e).toLocaleString()}</span></div>`).join('');
+  const roam=mode==='roam';
+  const rows=[{n:'You',e:roam?save.earned:shiftMe,me:true,note:''},...bots.map(b=>{const fav=b.bands.reduce((x,i)=>b.mem.q[i]>b.mem.q[x]?i:x,b.bands[0]);
+    return{n:b.name,e:roam?b.mem.earned:(b.shift||0),c:b.c,note:b.kind==='thief'?'tailing you':'likes '+(BANDS[fav][0]/100)+'–'+(BANDS[fav][1]/100)+' km'}})].sort((a,b)=>b.e-a.e);
+  $('board').innerHTML='<i>'+(roam?'This season':'This shift')+'</i>'+rows.map(r=>`<div class="${r.me?'me':''}"><span style="${r.c?'color:'+r.c:''}">${r.n}${r.note?' <i>'+r.note+'</i>':''}</span><span>${Math.floor(r.e).toLocaleString()}</span></div>`).join('');
   const rank=rows.findIndex(r=>r.me);
   if(running&&rank>lastRank){toast(rows[rank-1].n+' just passed you!');sfx.alert()}
   else if(running&&rank<lastRank){toast('You passed '+rows[rank+1].n+'!');sfx.sell()}
   lastRank=rank;
 }
+let railHTML='';
+function syncShop(){view.classList.toggle('shop',docked&&running&&!paused)}
 function renderRail(){
-  $('dock').innerHTML=docked?'<b>Docked.</b> Ore sold automatically — upgrade below.':'Fly back to the <b>station</b> to sell ore and buy upgrades.';
-  $('rail').innerHTML=UPS.map(u=>`<div class="up"><div class="t"><span>${u.n}</span><span>Lv ${save.lv[u.k]}</span></div><div class="d">${u.d}</div><button data-k="${u.k}" ${!docked||save.cr<cost(u)?'disabled':''}>${docked?'Buy · '+cost(u).toLocaleString():'Dock to buy · '+cost(u).toLocaleString()}</button></div>`).join('');
+  syncShop();
+  const dock=docked?(APP?'<b>Docked.</b> Ore sold. Upgrade your ship:':'<b>Docked.</b> Ore sold automatically — upgrade below.'):'Fly back to the <b>station</b> to sell ore and buy upgrades.';
+  const rail=UPS.map(u=>`<div class="up"><div class="t"><span>${u.n}</span><span>Lv ${save.lv[u.k]}</span></div><div class="d">${u.d}</div><button data-k="${u.k}" ${!docked||save.cr<cost(u)?'disabled':''}>${docked?'Buy · '+cost(u).toLocaleString():'Dock to buy · '+cost(u).toLocaleString()}</button></div>`).join('');
+  if(dock+rail===railHTML)return;railHTML=dock+rail;
+  $('dock').innerHTML=dock;$('rail').innerHTML=rail;
 }
 $('rail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const u=UPS.find(x=>x.k===b.dataset.k);const c=cost(u);
   if(docked&&save.cr>=c){save.cr-=c;save.lv[u.k]++;if(u.k==='hull')ship.hull=st().hull;persist();renderRail();toast(u.n+' upgraded');sfx.buy()}});
 setInterval(()=>{if(docked)renderRail()},700);
-let armed=false;
-$('reset').addEventListener('click',()=>{
-  if(!armed){armed=true;$('reset').textContent='Tap again to wipe your progress and the rivals’';setTimeout(()=>{armed=false;$('reset').textContent='New season (reset everything)'},3000);return}
+function newSeason(){
   save=fresh();bots.forEach((b,i)=>{b.mem=save.bots[i];b.cargo=0;b.val=0;b.x=Math.cos(i*2.1)*60;b.y=Math.sin(i*2.1)*60;startTrip(b)});
-  persist();startShift();armed=false;$('reset').textContent='New season (reset everything)';toast('New season — good luck');
-});
+  persist();paused=false;$('pause').hidden=true;startShift();toast('New season — good luck');
+}
+const askSeason=()=>{$('confirm').hidden=false;if(!APP)view.scrollIntoView({block:'nearest',behavior:'smooth'})};
+for(const id of ['reset','preset','stseason'])$(id).addEventListener('click',askSeason);
+$('cno').addEventListener('click',()=>{$('confirm').hidden=true});
+$('cyes').addEventListener('click',()=>{$('confirm').hidden=true;newSeason()});
+function pause(){if(!running||paused)return;paused=true;ptr=null;joy=null;keys={};audioFrame(false,false);syncShop();$('pause').hidden=false}
+function resume(){if(!paused)return;paused=false;$('pause').hidden=true;syncShop();if(SFX.ctx)SFX.ctx.resume()}
+$('pausebtn').addEventListener('click',pause);
+$('resume').addEventListener('click',resume);
+$('psound').addEventListener('click',()=>{audioInit();setMute(!SFX.on)});
+const openGuide=()=>$('guide').classList.add('open');
+$('help').addEventListener('click',openGuide);$('phelp').addEventListener('click',openGuide);
+$('closeguide').addEventListener('click',()=>$('guide').classList.remove('open'));
+const MENU_TEXT='Race: out-earn three rival miners in a 5-minute shift. Free roam: no clock, just your fuel, your hull and the deep belt. '+
+  (APP?'Touch anywhere and drag to steer: a joystick appears under your thumb.':'Hold the mouse to fly toward the cursor, drag on a touch screen, or use WASD / arrows.')+
+  ' Your laser mines by itself. Heavy cargo slows you down, and crashes spill ore.';
+$('st-p').textContent=MENU_TEXT;
+function toMenu(){
+  running=false;paused=false;joy=ptr=null;keys={};audioFrame(false,false);$('pause').hidden=true;syncShop();
+  $('st-h').textContent='Choose your run';$('st-p').textContent=MENU_TEXT;$('st-r').innerHTML='';
+  $('go').textContent='Race the rivals';$('start').hidden=false;
+}
+$('pmenu').addEventListener('click',toMenu);
 function rowsRankMe(){return bots.filter(b=>(b.shift||0)>shiftMe).length}
-function startShift(){
+function startShift(m=mode){
+  mode=m;roamRecord=save.best;recordHit=false;$('tml').textContent=mode==='roam'?'Record':'Shift';
   shiftT=0;shiftMe=0;fuelWarn=fuelOut=false;
   ship.x=0;ship.y=120;ship.vx=ship.vy=0;ship.cargo=[0,0,0,0];ship.hull=st().hull;ship.fuel=st().fuel;ship.inv=0;
   bots.forEach((b,i)=>{b.shift=0;b.cargo=0;b.val=0;b.vx=b.vy=0;b.x=Math.cos(i*2.1)*60;b.y=Math.sin(i*2.1)*60;startTrip(b)});
-  chunks=[];seed();lastRank=0;renderBoard();renderRail();
-  $('start').hidden=true;running=true;
+  chunks=[];seed();lastRank=0;renderBoard();
+  $('start').hidden=true;running=true;renderRail();
 }
 function endShift(){
   running=false;audioFrame(false,false);
@@ -446,23 +619,37 @@ function endShift(){
   $('st-h').textContent=place===0?'You won the shift!':['','2nd place','3rd place','Last place'][place];
   $('st-p').textContent=place===0?'Win bonus: +'+bonus+' credits. Shifts won: '+save.wins+'.':'Unsold cargo doesn\u2019t count — get home before the clock runs out.';
   $('st-r').innerHTML=rows.map((r,i)=>`<div class="${r.me?'me':''}"><span style="${r.c?'color:'+r.c:''}">${i+1}. ${r.n}</span><span>${Math.floor(r.e).toLocaleString()}</span></div>`).join('');
-  $('go').textContent='Next shift';$('start').hidden=false;$('go').focus();
+  $('go').textContent='Race again';$('stseason').hidden=false;$('start').hidden=false;$('go').focus();
 }
 
 const pos=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
-cv.addEventListener('pointerdown',e=>{ptr=pos(e);cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(ptr)ptr=pos(e)});
-const up=()=>{ptr=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(running&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[k]=true});
+// touch: floating joystick wherever the thumb lands; mouse/pen: fly toward the cursor
+const JOY_R=60,JOY_DEAD=8;
+cv.addEventListener('pointerdown',e=>{const p=pos(e);
+  if(e.pointerType==='touch'){if(joy)return;joy={id:e.pointerId,bx:p.x,by:p.y,x:p.x,y:p.y}}else ptr=p;
+  try{cv.setPointerCapture(e.pointerId)}catch(err){}});
+cv.addEventListener('pointermove',e=>{const p=pos(e);
+  if(joy&&e.pointerId===joy.id){const dx=p.x-joy.bx,dy=p.y-joy.by,m=Math.hypot(dx,dy);
+    if(m>JOY_R){joy.bx+=dx*(m-JOY_R)/m;joy.by+=dy*(m-JOY_R)/m}joy.x=p.x;joy.y=p.y}
+  else if(ptr)ptr=p});
+const up=e=>{if(joy&&e.pointerId===joy.id)joy=null;else if(!joy)ptr=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.key==='Escape'){paused?resume():pause();return}const k=e.key.length===1?e.key.toLowerCase():e.key;if(running&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[k]=true});
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
 
-function loop(){if(running)update();draw();requestAnimationFrame(loop)}
+// fixed 60 Hz simulation so speed doesn't depend on display rate (Low Power Mode runs at 30, ProMotion at 120)
+const STEP=1000/60;let acc=0,lastT=performance.now();
+function loop(now){acc+=Math.min(250,now-lastT);lastT=now;let n=0;
+  while(acc>=STEP&&n<8){if(running&&!paused)update();acc-=STEP;n++}
+  if(n===8)acc=0;draw();requestAnimationFrame(loop)}
 seed();ship.hull=st().hull;renderRail();renderBoard();lastRank=rowsRankMe();
-$('go').addEventListener('click',()=>{audioInit();if(SFX.ctx&&SFX.ctx.resume)SFX.ctx.resume();startShift()});
+const launch=m=>{audioInit();if(SFX.ctx&&SFX.ctx.resume)SFX.ctx.resume();startShift(m)};
+$('go').addEventListener('click',()=>launch('race'));
+$('roam').addEventListener('click',()=>launch('roam'));
 cv.addEventListener('pointerdown',()=>{audioInit();if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume()});
 $('mute').addEventListener('click',()=>{audioInit();setMute(!SFX.on)});setMute(SFX.on);
-document.addEventListener('visibilitychange',()=>{if(SFX.ctx){document.hidden?SFX.ctx.suspend():SFX.ctx.resume()}});
-loop();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&APP)pause();if(SFX.ctx){document.hidden?SFX.ctx.suspend():(!paused&&SFX.ctx.resume())}});
+requestAnimationFrame(loop);
 }
 </script>
 </body>
