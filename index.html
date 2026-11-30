@@ -52,6 +52,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .up{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .up .t{display:flex;justify-content:space-between;font-weight:600}
 .up .d{color:var(--dim);font-size:14px}
+.up.svc{border-color:#2b5561}
 .up button{width:100%}
 .dock{margin-top:14px;color:var(--dim);font-size:15px}
 .dock b{color:var(--ice)}
@@ -167,7 +168,7 @@ button.danger{background:#4a1a1a;border-color:#ff5d5d;color:#ffe9e9}
   <div class="guide">
     <p><b>Deeper pays more.</b> Rocks near the station are mostly copper. Push past 8 km for ice, 16 km for gold, and 26 km if you want the purple stuff.</p>
     <p><b>Know your rivals.</b> <span style="color:#7dffb0">Pip</span> plays it safe near home. <span style="color:#ff5d8f">Juno</span> chases the deep, rich rock. <span style="color:#f2f2f2">Vex</span> tails you and grabs ore you knock loose. They all learn which depths pay best and upgrade as they earn. Fly out with a full hold and they may ram you: a red ring means a rival is charging, so dodge or hurry back to the station, where you're safe.</p>
-    <p><b>Beat the clock.</b> Shifts last 5 minutes and only sold ore counts, so get home before time runs out. Winning a shift pays a bonus. Thrusting burns fuel, and the station refuels you. Run dry and you limp home on reserve thrusters.</p>
+    <p><b>Beat the clock.</b> Shifts last 5 minutes and only sold ore counts, so get home before time runs out. Winning a shift pays a bonus. Thrusting burns fuel. The station sells fuel and hull repairs, priced by how much you need, and if you're broke and nearly dry it gives you emergency fuel. Run dry and you limp home on reserve thrusters.</p>
     <p><b>Mind your speed.</b> Ramming a rock dents the hull and shakes ore loose from your hold. Harder hits spill more, and Vex loves free ore. If the hull hits zero you're towed home and the cargo is lost.</p>
     <p><b>Heavy hauls are slow.</b> The fuller your hold, the slower you accelerate and the lower your top speed. Engine upgrades help.</p>
     <p><b>Two ways to play.</b> Race the rivals for a 5-minute shift, or free roam with no clock. Out there, rocks drift faster the deeper you go and your fuel tank is the only limit. Credits and upgrades are shared.</p>
@@ -217,6 +218,7 @@ try{const s=JSON.parse(store.get('astro-miners')||'null');if(s&&s.lv){save=Objec
 const persist=()=>store.set('astro-miners',JSON.stringify(save));
 const st=()=>{const l=save.lv;return{dps:22*1.45**l.laser,range:150+18*l.laser,cap:20+15*l.cargo,mag:70+30*l.magnet,hull:100+50*l.hull,acc:.16+.035*l.engine,max:4.2+.8*l.engine,fuel:100+45*l.tank}};
 const cost=u=>Math.round(u.base*1.75**save.lv[u.k]);
+const REPAIR_CR=.8,FUEL_CR=.3; // credits per hull point / per unit of fuel
 
 let W=0,H=0,DPR=1,SA={r:0,b:0};
 const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(probe);
@@ -432,7 +434,9 @@ function update(){
 
   const ds=Math.hypot(ship.x,ship.y),nowDock=ds<90;
   if(nowDock&&cargoN()){let v=0;ship.cargo.forEach((n,i)=>v+=n*ORES[i].v);save.cr+=v;save.earned+=v;shiftMe+=v;ship.cargo=[0,0,0,0];toast('Sold ore for '+v+' credits');sfx.sell();persist()}
-  if(nowDock){ship.hull=Math.min(S.hull,ship.hull+.5);ship.fuel=Math.min(S.fuel,ship.fuel+1.5);fuelWarn=fuelOut=false}
+  // repairs and fuel cost credits now; a broke pilot arriving nearly dry gets free emergency fuel so they can't get stuck
+  if(nowDock&&!docked&&ship.fuel<S.fuel*.2&&save.cr<Math.ceil((S.fuel*.2-ship.fuel)*FUEL_CR)){
+    ship.fuel=S.fuel*.2;fuelOut=false;toast('Low on credits: the station gave you emergency fuel')}
   if(nowDock!==docked){docked=nowDock;renderRail()}
   save.best=Math.max(save.best,ds);
   if(mode==='roam'&&!recordHit&&roamRecord>=300&&ds>roamRecord){recordHit=true;toast('New depth record!');sfx.sell()}
@@ -566,16 +570,34 @@ function renderBoard(){
   lastRank=rank;
 }
 let railHTML='';
+function serviceCard(k){
+  const S=st(),hull=k==='repair',max=hull?S.hull:S.fuel,cur=Math.min(max,hull?ship.hull:ship.fuel),need=max-cur,
+    price=Math.ceil(need*(hull?REPAIR_CR:FUEL_CR)),verb=hull?'Repair':'Refuel';
+  let label,off=!docked;
+  if(need<1){label='Full';off=true}
+  else if(!docked)label='Dock to '+verb.toLowerCase()+' · '+price;
+  else if(save.cr>=price)label=verb+' · '+price;
+  else if(save.cr>=1)label=verb+' what you can · '+Math.floor(save.cr);
+  else{label='Not enough credits';off=true}
+  return `<div class="up svc"><div class="t"><span>${hull?'Hull':'Fuel'}</span><span>${Math.round(cur/max*100)}%</span></div><div class="d">${hull?'Fix dents from crashes':'Top up the tank'}</div><button data-k="${k}" ${off?'disabled':''}>${label}</button></div>`;
+}
+function service(k){
+  if(!docked)return;const S=st(),hull=k==='repair',rate=hull?REPAIR_CR:FUEL_CR,need=(hull?S.hull:S.fuel)-(hull?ship.hull:ship.fuel);
+  if(need<1)return;const spend=Math.min(Math.ceil(need*rate),Math.floor(save.cr));if(spend<1)return;
+  const amt=Math.min(need,spend/rate);
+  if(hull)ship.hull+=amt;else{ship.fuel+=amt;fuelOut=false;if(ship.fuel>S.fuel*.25)fuelWarn=false}
+  save.cr-=spend;persist();renderRail();toast((hull?'Hull repaired':'Refueled')+' · −'+spend+' credits');sfx.buy();
+}
 function syncShop(){view.classList.toggle('shop',docked&&running&&!paused)}
 function renderRail(){
   syncShop();
-  const dock=docked?(APP?'<b>Docked.</b> Ore sold. Upgrade your ship:':'<b>Docked.</b> Ore sold automatically — upgrade below.'):'Fly back to the <b>station</b> to sell ore and buy upgrades.';
-  const rail=UPS.map(u=>`<div class="up"><div class="t"><span>${u.n}</span><span>Lv ${save.lv[u.k]}</span></div><div class="d">${u.d}</div><button data-k="${u.k}" ${!docked||save.cr<cost(u)?'disabled':''}>${docked?'Buy · '+cost(u).toLocaleString():'Dock to buy · '+cost(u).toLocaleString()}</button></div>`).join('');
+  const dock=docked?(APP?'<b>Docked.</b> Ore sold. Repair, refuel or upgrade:':'<b>Docked.</b> Ore sold automatically. Repair, refuel or upgrade below.'):'Fly back to the <b>station</b> to sell ore, repair, refuel and upgrade.';
+  const rail=serviceCard('repair')+serviceCard('refuel')+UPS.map(u=>`<div class="up"><div class="t"><span>${u.n}</span><span>Lv ${save.lv[u.k]}</span></div><div class="d">${u.d}</div><button data-k="${u.k}" ${!docked||save.cr<cost(u)?'disabled':''}>${docked?'Buy · '+cost(u).toLocaleString():'Dock to buy · '+cost(u).toLocaleString()}</button></div>`).join('');
   if(dock+rail===railHTML)return;railHTML=dock+rail;
   $('dock').innerHTML=dock;$('rail').innerHTML=rail;
 }
-$('rail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const u=UPS.find(x=>x.k===b.dataset.k);const c=cost(u);
-  if(docked&&save.cr>=c){save.cr-=c;save.lv[u.k]++;if(u.k==='hull')ship.hull=st().hull;persist();renderRail();toast(u.n+' upgraded');sfx.buy()}});
+$('rail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='repair'||b.dataset.k==='refuel'){service(b.dataset.k);return}const u=UPS.find(x=>x.k===b.dataset.k);const c=cost(u);
+  if(docked&&save.cr>=c){save.cr-=c;save.lv[u.k]++;if(u.k==='hull')ship.hull+=50;persist();renderRail();toast(u.n+' upgraded');sfx.buy()}});
 setInterval(()=>{if(docked)renderRail()},700);
 function newSeason(){
   save=fresh();bots.forEach((b,i)=>{b.mem=save.bots[i];b.cargo=0;b.val=0;b.x=Math.cos(i*2.1)*60;b.y=Math.sin(i*2.1)*60;startTrip(b)});
