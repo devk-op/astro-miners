@@ -275,7 +275,9 @@ function setMute(on){SFX.on=on;if(SFX.master)SFX.master.gain.value=on?.5:0;
 // ---- rivals
 const bots=BOTDEF.map((d,i)=>{const a=i*2.1;return{...d,mem:save.bots[i],x:Math.cos(a)*60,y:Math.sin(a)*60,vx:0,vy:0,a,cargo:0,val:0,state:'seek',band:0,wp:null,t:null,chunk:null,tripStart:0}});
 const botLv=b=>Math.min(12,Math.floor(Math.log(b.mem.earned/60+1)/Math.log(1.75)));
-const bst=b=>{const l=botLv(b);return{dps:18*1.38**l,range:130,cap:18+11*l,acc:.13+.02*l,max:Math.min(7,3.3+.35*l)}};
+// rivals start 15% stronger and gain 6% per race you win (up to 10 wins), so they keep pace with you
+const rivalSkill=()=>1.15+.06*Math.min(save.wins||0,10);
+const bst=b=>{const l=botLv(b),k=rivalSkill();return{dps:18*1.38**l*k,range:130,cap:Math.round((18+11*l)*k),acc:(.13+.02*l)*k,max:Math.min(7.5,(3.3+.35*l)*Math.sqrt(k))}};
 function pickBand(b){
   if(b.kind==='thief'){const d=Math.hypot(ship.x,ship.y);let k=0;BANDS.forEach((r,i)=>{if(d>=r[0])k=i});return k}
   if(Math.random()<.2)return b.bands[Math.random()*b.bands.length|0];
@@ -617,7 +619,7 @@ function endShift(){
   if(place===0){bonus=Math.round(100+shiftMe*.25);save.cr+=bonus;save.wins=(save.wins||0)+1;sfx.sell()}else sfx.wreck();
   persist();renderRail();
   $('st-h').textContent=place===0?'You won the shift!':['','2nd place','3rd place','Last place'][place];
-  $('st-p').textContent=place===0?'Win bonus: +'+bonus+' credits. Shifts won: '+save.wins+'.':'Unsold cargo doesn\u2019t count — get home before the clock runs out.';
+  $('st-p').textContent=place===0?'Win bonus: +'+bonus+' credits. Shifts won: '+save.wins+'.'+(save.wins<=10?' The rivals are getting tougher.':''):'Unsold cargo doesn\u2019t count — get home before the clock runs out.';
   $('st-r').innerHTML=rows.map((r,i)=>`<div class="${r.me?'me':''}"><span style="${r.c?'color:'+r.c:''}">${i+1}. ${r.n}</span><span>${Math.floor(r.e).toLocaleString()}</span></div>`).join('');
   $('go').textContent='Race again';$('stseason').hidden=false;$('start').hidden=false;$('go').focus();
 }
