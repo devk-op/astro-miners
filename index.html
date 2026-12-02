@@ -179,7 +179,7 @@ button.danger{background:#4a1a1a;border-color:#ff5d5d;color:#ffe9e9}
     <p><b>Deeper pays more.</b> Rocks near the station are mostly copper. Push past 8 km for ice, 16 km for gold, and 26 km if you want the purple stuff.</p>
     <p><b>Know your rivals.</b> <span style="color:#7dffb0">Pip</span> plays it safe near home. <span style="color:#ff5d8f">Juno</span> chases the deep, rich rock. <span style="color:#f2f2f2">Vex</span> tails you and grabs ore you knock loose. They all learn which depths pay best and upgrade as they earn. Fly out with a full hold and they may ram you: a red ring means a rival is charging, so dodge or hurry back to the station, where you're safe.</p>
     <p><b>Beat the clock.</b> Shifts last 5 minutes and only sold ore counts, so get home before time runs out. Winning a shift pays a bonus. Thrusting burns fuel. The station sells fuel and hull repairs, priced by how much you need, and if you're broke and nearly dry it gives you emergency fuel. Run dry and you limp home on reserve thrusters.</p>
-    <p><b>Mind your speed.</b> Ramming a rock dents the hull and shakes ore loose from your hold. Harder hits spill more, and Vex loves free ore. If the hull hits zero you're towed home and the cargo is lost.</p>
+    <p><b>Mind your speed.</b> Ramming a rock dents the hull and shakes ore loose from your hold. Harder hits spill more, and Vex loves free ore. Ram a rival and it gets knocked away and drops ore while you barely budge, but get rammed and you're the one sent flying. If the hull hits zero you're towed home and the cargo is lost.</p>
     <p><b>Heavy hauls are slow.</b> The fuller your hold, the slower you accelerate and the lower your top speed. Engine upgrades help.</p>
     <p><b>Two ways to play.</b> Race the rivals for a 5-minute shift, or free roam with no clock. Out there, rocks drift faster the deeper you go and your fuel tank is the only limit. Credits and upgrades are shared.</p>
     <div><b>Ore prices</b>
@@ -308,7 +308,8 @@ function steer(b,gx,gy,S){
   const n=Math.hypot(dx,dy)||1;b.vx+=dx/n*S.acc;b.vy+=dy/n*S.acc;
 }
 function botUpdate(b){
-  const S=bst(b);
+  let S=bst(b);
+  if(b.knock>0)b.knock--;if(b.daze>0){b.daze--;S={...S,acc:S.acc*.25}}
   if(b.ramCd>0)b.ramCd--;
   if(b.state!=='ram'&&b.state!=='home'&&!b.ramCd&&cargoN()>=5&&Math.hypot(ship.x,ship.y)>220&&dist(b,ship)<550&&Math.random()<RAM_CHANCE[b.kind]){
     b.state='ram';b.ramT=240;b.hitYou=false;toast(b.name+' is coming at you!');sfx.taunt();hap('warning')}
@@ -349,7 +350,7 @@ function botUpdate(b){
       }
     }
   }
-  const top=b.state==='ram'?S.max+1.6:S.max,sp=Math.hypot(b.vx,b.vy);if(sp>top){b.vx*=top/sp;b.vy*=top/sp}
+  const top=b.state==='ram'?S.max+1.6:S.max,sp=Math.hypot(b.vx,b.vy);if(sp>top&&!b.knock){b.vx*=top/sp;b.vy*=top/sp}
   b.vx*=.985;b.vy*=.985;b.x+=b.vx;b.y+=b.vy;
   if(sp>.3&&b.state!=='mine')b.a=Math.atan2(b.vy,b.vx);else if(b.t)b.a=Math.atan2(b.t.y-b.y,b.t.x-b.x);
   for(const r of rocks){const dx=b.x-r.x,dy=b.y-r.y,d=Math.hypot(dx,dy);if(d<r.r+11){b.x=r.x+dx/d*(r.r+11);b.y=r.y+dy/d*(r.r+11)}}
@@ -399,22 +400,31 @@ function spill(rel){const n=cargoN();if(!n)return 0;
     chunks.push({x:ship.x,y:ship.y,vx:Math.cos(a)*s+ship.vx*.3,vy:Math.sin(a)*s+ship.vy*.3,o:i,t:0,by:'you',lock:90})}
   return lose}
 
-// ships bump each other; a hard hit knocks ore out of the rival's hold, which scatters and is up for grabs after ~0.7 s
+// ships bump each other. Whoever drove into the other is the attacker: it barely recoils, while the victim is
+// shoved away (less if its hold is heavy), dazed briefly, and takes the damage and most of the spill
 function shipBumps(){
   for(const b of bots){if(b.bump>0)b.bump--;
     const dx=ship.x-b.x,dy=ship.y-b.y,d=Math.hypot(dx,dy);if(d>=24||d===0)continue;b.hitYou=true;
     const nx=dx/d,ny=dy/d,push=(24-d)/2;ship.x+=nx*push;ship.y+=ny*push;b.x-=nx*push;b.y-=ny*push;
     const rel=(b.vx-ship.vx)*nx+(b.vy-ship.vy)*ny;if(rel<=0)continue;
-    ship.vx+=nx*rel;ship.vy+=ny*rel;b.vx-=nx*rel;b.vy-=ny*rel;
-    if(rel<1.2||b.bump>0)continue;b.bump=30;
-    let knocked=0;
-    if(b.cargo>0){const lose=Math.min(b.cargo,Math.max(1,Math.round(b.cargo*Math.min(.6,.12*rel)))),avg=b.val/b.cargo;
-      const o=ORES.reduce((best,x,i)=>Math.abs(x.v-avg)<Math.abs(ORES[best].v-avg)?i:best,0);
-      for(let k=0;k<lose;k++){const a=rnd(0,6.283),s=rnd(1.5,3);
-        chunks.push({x:b.x,y:b.y,vx:Math.cos(a)*s+b.vx*.3,vy:Math.sin(a)*s+b.vy*.3,o,t:0,by:'bot',lock:40,botLock:40})}
-      b.cargo-=lose;b.val=Math.max(0,b.val-lose*ORES[o].v);knocked=lose}
-    let lost=0;if(!ship.inv){ship.hull-=rel*4;ship.inv=30;lost=spill(rel*.6);if(ship.hull<=0)wreck()}
-    toast(knocked?'Bump! '+b.name+' dropped '+knocked+' ore'+(lost?', you lost '+lost:''):'Bump! '+b.name+(lost?' — you lost '+lost+' ore':''));
+    const youIn=Math.max(0,-(ship.vx*nx+ship.vy*ny)),botIn=Math.max(0,b.vx*nx+b.vy*ny),youHit=youIn>=botIn;
+    ship.vx+=nx*rel/2;ship.vy+=ny*rel/2;b.vx-=nx*rel/2;b.vy-=ny*rel/2; // stop the closing motion first
+    const hard=rel>=1.2&&b.bump<=0;
+    let knocked=0,lost=0;
+    if(hard){b.bump=30;
+      const share=youHit?Math.min(.6,.12*rel):Math.min(.2,.04*rel); // rammed rivals spill a lot, rammers a little
+      if(b.cargo>0){const lose=Math.min(b.cargo,Math.round(b.cargo*share)+(youHit?1:0)),avg=b.val/b.cargo;
+        const o=ORES.reduce((best,x,i)=>Math.abs(x.v-avg)<Math.abs(ORES[best].v-avg)?i:best,0);
+        for(let k=0;k<lose;k++){const a=rnd(0,6.283),s=rnd(1.5,3);
+          chunks.push({x:b.x,y:b.y,vx:Math.cos(a)*s+b.vx*.3,vy:Math.sin(a)*s+b.vy*.3,o,t:0,by:'bot',lock:40,botLock:40})}
+        b.cargo-=lose;b.val=Math.max(0,b.val-lose*ORES[o].v);knocked=lose}
+      if(!ship.inv){ship.hull-=rel*(youHit?1.5:4);ship.inv=30;if(!youHit)lost=spill(rel*.8);if(ship.hull<=0)wreck()}}
+    // the shove: victim flies off, attacker recoils a little; a heavy hold resists
+    const J=Math.min(9,rel*(hard?2.2:1.1)),load=youHit?b.cargo/bst(b).cap:cargoN()/st().cap,far=J*.7/(1+.6*load),near=J*.15;
+    if(youHit){b.vx-=nx*far;b.vy-=ny*far;ship.vx+=nx*near;ship.vy+=ny*near;if(hard){b.knock=45;b.daze=30;ship.knock=8;ship.daze=8}}
+    else{ship.vx+=nx*far;ship.vy+=ny*far;b.vx-=nx*near;b.vy-=ny*near;if(hard){ship.knock=45;ship.daze=30;b.knock=8;b.daze=8}}
+    if(!hard)continue;
+    toast(youHit?'You rammed '+b.name+(knocked?': '+knocked+' ore knocked loose!':'!'):b.name+' rammed you'+(lost?': you lost '+lost+' ore':'!'));
     sfx.clang();
     for(let i=0;i<10;i++)sparks.push({x:(ship.x+b.x)/2,y:(ship.y+b.y)/2,vx:rnd(-3,3),vy:rnd(-3,3),l:rnd(14,26),c:'#ffd23f'})}
 }
@@ -432,14 +442,15 @@ function update(){
     if(m>JOY_DEAD){ax=dx/m;ay=dy/m;thr=Math.min(1,(m-JOY_DEAD)/(JOY_R-JOY_DEAD));maxSp*=Math.max(.35,thr)}}
   else if(ptr){const dx=ptr.x-W/2,dy=ptr.y-H/2,m=Math.hypot(dx,dy);if(m>18){ax=dx/m;ay=dy/m}}
   const am=Math.hypot(ax,ay);
-  const pow=(ship.fuel>0?1:.2)*thr*(1-.35*load);
+  if(ship.daze>0)ship.daze--;if(ship.knock>0)ship.knock--;
+  const pow=(ship.fuel>0?1:.2)*thr*(1-.35*load)*(ship.daze>0?.25:1);
   if(am){ship.vx+=ax/am*S.acc*pow;ship.vy+=ay/am*S.acc*pow;ship.a=Math.atan2(ship.vy,ship.vx);
     ship.fuel=Math.max(0,ship.fuel-.07*thr);
     if(ship.fuel<S.fuel*.25&&!fuelWarn){fuelWarn=true;toast('Fuel low — head home');sfx.alert()}
     if(ship.fuel<=0&&!fuelOut){fuelOut=true;toast('Out of fuel — reserve thrusters only');sfx.clang()}
     if(ship.fuel>0&&Math.random()<.6)sparks.push({x:ship.x-Math.cos(ship.a)*12,y:ship.y-Math.sin(ship.a)*12,vx:-ship.vx*.3+rnd(-.4,.4),vy:-ship.vy*.3+rnd(-.4,.4),l:14,c:'#8fe3ff'})}
-  let sp=Math.hypot(ship.vx,ship.vy);if(sp>S.max){ship.vx*=S.max/sp;ship.vy*=S.max/sp;sp=S.max}
-  if(sp>maxSp){const k=Math.max(maxSp/sp,.97);ship.vx*=k;ship.vy*=k} // light joystick push or a heavy hold eases you down to a slower cruise
+  let sp=Math.hypot(ship.vx,ship.vy);if(sp>S.max&&!ship.knock){ship.vx*=S.max/sp;ship.vy*=S.max/sp;sp=S.max}
+  if(sp>maxSp&&!ship.knock){const k=Math.max(maxSp/sp,.97);ship.vx*=k;ship.vy*=k} // light joystick push or a heavy hold eases you down to a slower cruise
   ship.vx*=.985;ship.vy*=.985;ship.x+=ship.vx;ship.y+=ship.vy;if(ship.inv>0)ship.inv--;
 
   const ds=Math.hypot(ship.x,ship.y),nowDock=ds<90;
@@ -640,7 +651,7 @@ function rowsRankMe(){return bots.filter(b=>(b.shift||0)>shiftMe).length}
 function startShift(m=mode){
   mode=m;roamRecord=save.best;recordHit=false;$('tml').textContent=mode==='roam'?'Record':'Shift';
   shiftT=0;shiftMe=0;fuelWarn=fuelOut=false;
-  ship.x=0;ship.y=120;ship.vx=ship.vy=0;ship.cargo=[0,0,0,0];ship.hull=st().hull;ship.fuel=st().fuel;ship.inv=0;
+  ship.x=0;ship.y=120;ship.vx=ship.vy=0;ship.cargo=[0,0,0,0];ship.hull=st().hull;ship.fuel=st().fuel;ship.inv=0;ship.knock=ship.daze=0;
   bots.forEach((b,i)=>{b.shift=0;b.cargo=0;b.val=0;b.vx=b.vy=0;b.x=Math.cos(i*2.1)*60;b.y=Math.sin(i*2.1)*60;startTrip(b)});
   chunks=[];seed();lastRank=0;renderBoard();
   $('start').hidden=true;running=true;renderRail();
