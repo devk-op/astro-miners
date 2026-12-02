@@ -389,7 +389,7 @@ function spill(rel){const n=cargoN();if(!n)return 0;
     chunks.push({x:ship.x,y:ship.y,vx:Math.cos(a)*s+ship.vx*.3,vy:Math.sin(a)*s+ship.vy*.3,o:i,t:0,by:'you',lock:90})}
   return lose}
 
-// ships bump each other; a hard hit knocks ore out of the rival's hold (you can grab it at once, rivals must wait 1 s)
+// ships bump each other; a hard hit knocks ore out of the rival's hold, which scatters and is up for grabs after ~0.7 s
 function shipBumps(){
   for(const b of bots){if(b.bump>0)b.bump--;
     const dx=ship.x-b.x,dy=ship.y-b.y,d=Math.hypot(dx,dy);if(d>=24||d===0)continue;b.hitYou=true;
@@ -401,7 +401,7 @@ function shipBumps(){
     if(b.cargo>0){const lose=Math.min(b.cargo,Math.max(1,Math.round(b.cargo*Math.min(.6,.12*rel)))),avg=b.val/b.cargo;
       const o=ORES.reduce((best,x,i)=>Math.abs(x.v-avg)<Math.abs(ORES[best].v-avg)?i:best,0);
       for(let k=0;k<lose;k++){const a=rnd(0,6.283),s=rnd(1.5,3);
-        chunks.push({x:b.x,y:b.y,vx:Math.cos(a)*s+b.vx*.3,vy:Math.sin(a)*s+b.vy*.3,o,t:0,by:'bot',botLock:60})}
+        chunks.push({x:b.x,y:b.y,vx:Math.cos(a)*s+b.vx*.3,vy:Math.sin(a)*s+b.vy*.3,o,t:0,by:'bot',lock:40,botLock:40})}
       b.cargo-=lose;b.val=Math.max(0,b.val-lose*ORES[o].v);knocked=lose}
     let lost=0;if(!ship.inv){ship.hull-=rel*4;ship.inv=30;lost=spill(rel*.6);if(ship.hull<=0)wreck()}
     toast(knocked?'Bump! '+b.name+' dropped '+knocked+' ore'+(lost?', you lost '+lost:''):'Bump! '+b.name+(lost?' — you lost '+lost+' ore':''));
@@ -464,7 +464,8 @@ function update(){
     for(let g=0;n<(a===ship?30:16)&&g<8&&rocks.length<160;g++)if(spawnNear(a))n++}
 
   for(const c of chunks){c.t++;if(c.lock>0)c.lock--;if(c.botLock>0)c.botLock--;const dx=ship.x-c.x,dy=ship.y-c.y,d=Math.hypot(dx,dy),grab=!c.lock&&cargoN()<S.cap;
-    if(d<S.mag&&grab){c.vx+=dx/d*.5;c.vy+=dy/d*.5}
+    // your magnet only pulls ore that no rival with room is closer to, so contested ore goes to whoever is nearest
+    if(d<S.mag&&grab&&!bots.some(b=>b.cargo<bst(b).cap&&Math.hypot(b.x-c.x,b.y-c.y)<d)){c.vx+=dx/d*.5;c.vy+=dy/d*.5}
     c.vx*=.96;c.vy*=.96;c.x+=c.vx;c.y+=c.vy;
     if(d<14&&grab&&c.t<1e8){ship.cargo[c.o]++;c.t=1e9;sfx.pick(c.o)}}
   audioFrame(!!(target&&cargoN()<S.cap),!!am&&ship.fuel>0);
