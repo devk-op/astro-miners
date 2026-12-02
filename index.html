@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a1418">
+<meta name="apple-itunes-app" content="app-id=6840867777">
 <title>Astro Miners</title>
 <script>if(window.__APP){document.documentElement.classList.add('app');document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'}</script>
 <style>
@@ -23,6 +24,12 @@ header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-be
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
 h1 span{color:var(--cu)}
 header p{margin:0;color:var(--dim)}
+.tag{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.storelink{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:10px;background:var(--ink);color:#050c0f;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
+.storelink:hover{background:#fff}
+.storelink:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.storelink svg{width:16px;height:16px}
+footer a{color:var(--ice)}
 h2{font-size:22px;margin:0 0 12px}
 .view{position:relative;height:min(68vh,620px);min-height:380px;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#050c0f;touch-action:none;user-select:none;-webkit-user-select:none}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
@@ -102,7 +109,10 @@ button.danger{background:#4a1a1a;border-color:#ff5d5d;color:#ffe9e9}
 <div class="band">
   <header>
     <h1>Astro<span>Miners</span></h1>
-    <p>Mine the belt. Haul the ore. Don't scratch the paint.</p>
+    <div class="tag">
+      <p>Mine the belt. Haul the ore. Don't scratch the paint.</p>
+      <a class="storelink" href="https://apps.apple.com/app/id6840867777"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="0.5" width="10" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="12.6" r="0.9" fill="currentColor"/></svg>Get it on the App Store</a>
+    </div>
   </header>
 
   <div class="view" id="view">
@@ -183,7 +193,7 @@ button.danger{background:#4a1a1a;border-color:#ff5d5d;color:#ffe9e9}
   </div>
   <button class="closeguide" id="closeguide">Got it</button>
 </div>
-<footer class="band">astro-miners.com · progress saves in this browser</footer>
+<footer class="band">astro-miners.com · progress saves in this browser · <a href="https://apps.apple.com/app/id6840867777">iPhone &amp; iPad app</a> · <a href="privacy.html">Privacy</a></footer>
 
 <script>
 {
