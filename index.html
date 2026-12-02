@@ -138,6 +138,7 @@ button.danger{background:#4a1a1a;border-color:#ff5d5d;color:#ffe9e9}
         <div class="btns">
           <button class="go" id="go">Race the rivals</button>
           <button id="roam">Free roam</button>
+          <button class="apponly" id="lboard">Leaderboard</button>
           <button class="apponly" id="help">How to play</button>
           <button class="apponly" id="stseason" hidden>New season</button>
         </div>
@@ -399,6 +400,7 @@ function wreck(){
 function endRoam(){
   if(!running)return;running=false;paused=false;audioFrame(false,false);syncShop();$('toast').classList.remove('on');
   const best=save.roamBest||0,isBest=shiftMe>0&&shiftMe>=best;save.roamBest=Math.max(best,shiftMe);persist();
+  if(shiftMe>0)native({t:'score',v:Math.floor(shiftMe)});
   $('st-h').textContent=isBest?'New high score!':'Out of ships!';
   $('st-p').textContent='Score '+Math.floor(shiftMe).toLocaleString()+' · Best '+Math.floor(save.roamBest).toLocaleString()+' · Deepest '+(roamDeepest/100).toFixed(1)+' km';
   $('st-r').innerHTML='';$('go').textContent='Race the rivals';$('stseason').hidden=false;$('start').hidden=false;
@@ -659,6 +661,7 @@ const MENU_TEXT='Race: out-earn three rival miners in a 5-minute shift. Free roa
 const menuText=()=>MENU_TEXT+(save.roamBest?' Free roam best: '+Math.floor(save.roamBest).toLocaleString()+'.':'');
 $('st-p').textContent=menuText();
 function toMenu(){
+  if(running&&mode==='roam'&&shiftMe>0)native({t:'score',v:Math.floor(shiftMe)});
   running=false;paused=false;joy=ptr=null;keys={};audioFrame(false,false);$('pause').hidden=true;syncShop();
   $('st-h').textContent='Choose your run';$('st-p').textContent=menuText();$('st-r').innerHTML='';
   $('go').textContent='Race the rivals';$('start').hidden=false;
@@ -710,6 +713,7 @@ seed();ship.hull=st().hull;renderRail();renderBoard();lastRank=rowsRankMe();
 const launch=m=>{audioInit();if(SFX.ctx&&SFX.ctx.resume)SFX.ctx.resume();startShift(m)};
 $('go').addEventListener('click',()=>launch('race'));
 $('roam').addEventListener('click',()=>launch('roam'));
+$('lboard').addEventListener('click',()=>native({t:'leaderboard'}));
 cv.addEventListener('pointerdown',()=>{audioInit();if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume()});
 $('mute').addEventListener('click',()=>{audioInit();setMute(!SFX.on)});setMute(SFX.on);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&APP)pause();if(SFX.ctx){document.hidden?SFX.ctx.suspend():(!paused&&SFX.ctx.resume())}});
