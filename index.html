@@ -124,6 +124,7 @@ button.danger{background:#4a1a1a;border-color:#ff5d5d;color:#ffe9e9}
       <div>Fuel<div class="bar"><i id="flb" style="background:var(--gold)"></i></div></div>
       <div>Depth<br><b id="dp">0</b> km</div>
       <div><span id="tml">Shift</span><br><b id="tm">5:00</b></div>
+      <div id="lvbox" hidden>Ships<br><b id="lv" style="color:var(--cu);letter-spacing:2px"></b></div>
     </div>
     <button class="mute" id="mute" aria-pressed="false">Sound on</button>
     <button class="pausebtn" id="pausebtn" aria-label="Pause"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><rect x="2" width="4" height="18" rx="1" fill="currentColor"/><rect x="10" width="4" height="18" rx="1" fill="currentColor"/></svg></button>
@@ -181,7 +182,7 @@ button.danger{background:#4a1a1a;border-color:#ff5d5d;color:#ffe9e9}
     <p><b>Beat the clock.</b> Shifts last 5 minutes and only sold ore counts, so get home before time runs out. Winning a shift pays a bonus. Thrusting burns fuel. The station sells fuel and hull repairs, priced by how much you need, and if you're broke and nearly dry it gives you emergency fuel. Run dry and you limp home on reserve thrusters.</p>
     <p><b>Mind your speed.</b> Ramming a rock dents the hull and shakes ore loose from your hold. Harder hits spill more, and Vex loves free ore. Ram a rival and it gets knocked away and drops ore while you barely budge, but get rammed and you're the one sent flying. If the hull hits zero you're towed home and the cargo is lost.</p>
     <p><b>Heavy hauls are slow.</b> The fuller your hold, the slower you accelerate and the lower your top speed. Engine upgrades help.</p>
-    <p><b>Two ways to play.</b> Race the rivals for a 5-minute shift, or free roam with no clock. Out there, rocks drift faster the deeper you go and your fuel tank is the only limit. Credits and upgrades are shared.</p>
+    <p><b>Two ways to play.</b> Race the rivals for a 5-minute shift, or free roam with no clock. In free roam you get 3 ships: a breached hull costs one, every 1,000 points earns one back (up to 5), and your score is the ore you sell before the last ship is gone. Rocks drift faster the deeper you go. Credits and upgrades are shared.</p>
     <div><b>Ore prices</b>
       <div class="ores">
         <span><i style="background:var(--cu)"></i>Copper 5</span>
@@ -222,7 +223,7 @@ const BOTDEF=[
   {name:'Vex',c:'#f2f2f2',kind:'thief',bands:[0,1,2,3],q:[4,4,4,4]}
 ];
 const RAM_CHANCE={cautious:.0015,greedy:.004,thief:.01}; // per frame, once a rival is close to a loaded player
-const fresh=()=>({cr:0,earned:0,lv:{laser:0,cargo:0,magnet:0,hull:0,engine:0,tank:0},best:0,wins:0,bots:BOTDEF.map(b=>({earned:0,q:b.q.slice()}))});
+const fresh=()=>({cr:0,earned:0,lv:{laser:0,cargo:0,magnet:0,hull:0,engine:0,tank:0},best:0,wins:0,roamBest:0,bots:BOTDEF.map(b=>({earned:0,q:b.q.slice()}))});
 let save=fresh();
 try{const s=JSON.parse(store.get('astro-miners')||'null');if(s&&s.lv){save=Object.assign(fresh(),s);save.lv=Object.assign(fresh().lv,s.lv);if(!Array.isArray(save.bots)||save.bots.length!==3)save.bots=fresh().bots}}catch(e){}
 const persist=()=>store.set('astro-miners',JSON.stringify(save));
@@ -239,7 +240,7 @@ const ro=new ResizeObserver(resize);ro.observe(view);resize();
 const stars=Array.from({length:220},()=>({x:Math.random()*2000,y:Math.random()*2000,z:Math.random()*.6+.15}));
 const ship={x:0,y:120,vx:0,vy:0,a:-Math.PI/2,hull:100,cargo:[0,0,0,0],inv:0,fuel:100};
 const SHIFT=300*60;let shiftT=0,shiftMe=0,fuelWarn=false,fuelOut=false;
-let rocks=[],chunks=[],sparks=[],target=null,running=false,paused=false,mode='race',roamRecord=0,recordHit=false,keys={},ptr=null,joy=null,docked=false,frame=0,lastRank=0,vexTalk=0;
+let rocks=[],chunks=[],sparks=[],target=null,running=false,paused=false,mode='race',lives=0,nextLife=0,roamDeepest=0,roamRecord=0,recordHit=false,keys={},ptr=null,joy=null,docked=false,frame=0,lastRank=0,vexTalk=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const cargoN=()=>ship.cargo.reduce((a,b)=>a+b,0);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -388,8 +389,20 @@ let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add(
 
 function wreck(){
   for(let i=0;i<40;i++)sparks.push({x:ship.x,y:ship.y,vx:rnd(-4,4),vy:rnd(-4,4),l:rnd(30,60),c:'#ff7a3d'});
-  sfx.wreck();ship.cargo=[0,0,0,0];ship.x=0;ship.y=120;ship.vx=ship.vy=0;ship.hull=st().hull;ship.fuel=st().fuel;ship.inv=120;
+  sfx.wreck();ship.cargo=[0,0,0,0];ship.x=0;ship.y=120;ship.vx=ship.vy=0;ship.hull=st().hull;ship.fuel=st().fuel;ship.inv=120;ship.knock=ship.daze=0;
+  if(mode==='roam'){lives--;
+    if(lives<=0){endRoam();return}
+    toast('Ship lost: '+lives+(lives===1?' ship left!':' ships left'));return}
   toast('Hull breached — towed home, cargo lost');
+}
+// free roam: 3 ships, score = credits earned this run, extra ship every 1,000 points (max 5)
+function endRoam(){
+  if(!running)return;running=false;paused=false;audioFrame(false,false);syncShop();$('toast').classList.remove('on');
+  const best=save.roamBest||0,isBest=shiftMe>0&&shiftMe>=best;save.roamBest=Math.max(best,shiftMe);persist();
+  $('st-h').textContent=isBest?'New high score!':'Out of ships!';
+  $('st-p').textContent='Score '+Math.floor(shiftMe).toLocaleString()+' · Best '+Math.floor(save.roamBest).toLocaleString()+' · Deepest '+(roamDeepest/100).toFixed(1)+' km';
+  $('st-r').innerHTML='';$('go').textContent='Race the rivals';$('stseason').hidden=false;$('start').hidden=false;
+  if(isBest)sfx.sell();
 }
 
 // a hard hit knocks ore out of the hold; it can't be re-grabbed for 1.5 s, but rivals can take it
@@ -454,12 +467,15 @@ function update(){
   ship.vx*=.985;ship.vy*=.985;ship.x+=ship.vx;ship.y+=ship.vy;if(ship.inv>0)ship.inv--;
 
   const ds=Math.hypot(ship.x,ship.y),nowDock=ds<90;
-  if(nowDock&&cargoN()){let v=0;ship.cargo.forEach((n,i)=>v+=n*ORES[i].v);save.cr+=v;save.earned+=v;shiftMe+=v;ship.cargo=[0,0,0,0];toast('Sold ore for '+v+' credits');sfx.sell();persist()}
+  if(nowDock&&cargoN()){let v=0;ship.cargo.forEach((n,i)=>v+=n*ORES[i].v);save.cr+=v;save.earned+=v;shiftMe+=v;ship.cargo=[0,0,0,0];toast('Sold ore for '+v+' credits');sfx.sell();
+    if(mode==='roam'){save.roamBest=Math.max(save.roamBest||0,shiftMe);
+      while(shiftMe>=nextLife){nextLife+=1000;if(lives<5){lives++;toast('Sold ore for '+v+' credits · extra ship!')}}}
+    persist()}
   // repairs and fuel cost credits now; a broke pilot arriving nearly dry gets free emergency fuel so they can't get stuck
   if(nowDock&&!docked&&ship.fuel<S.fuel*.2&&save.cr<Math.ceil((S.fuel*.2-ship.fuel)*FUEL_CR)){
     ship.fuel=S.fuel*.2;fuelOut=false;toast('Low on credits: the station gave you emergency fuel')}
   if(nowDock!==docked){docked=nowDock;renderRail()}
-  save.best=Math.max(save.best,ds);
+  save.best=Math.max(save.best,ds);roamDeepest=Math.max(roamDeepest,ds);
   if(mode==='roam'&&!recordHit&&roamRecord>=300&&ds>roamRecord){recordHit=true;toast('New depth record!');sfx.sell()}
 
   for(const r of rocks){r.x+=r.vx;r.y+=r.vy;r.rot+=r.spin;if(r.hit>0)r.hit--;
@@ -577,7 +593,7 @@ function draw(){
   $('hlb').style.width=Math.max(0,ship.hull/S.hull*100)+'%';
   $('dp').textContent=(ds/100).toFixed(1);
   $('flb').style.width=Math.max(0,ship.fuel/S.fuel*100)+'%';$('flb').style.background=ship.fuel<S.fuel*.25?'#ff5d5d':'var(--gold)';
-  if(mode==='roam'){$('tm').textContent=(save.best/100).toFixed(1)+' km';$('tm').style.color=''}
+  if(mode==='roam'){$('tm').textContent=Math.floor(shiftMe).toLocaleString();$('tm').style.color='';$('lv').textContent='▲'.repeat(Math.max(0,lives))}
   else{const sl=Math.max(0,Math.ceil((SHIFT-shiftT)/60));$('tm').textContent=(sl/60|0)+':'+String(sl%60).padStart(2,'0');$('tm').style.color=sl<=30?'#ff5d5d':''}
 }
 
@@ -637,19 +653,21 @@ $('psound').addEventListener('click',()=>{audioInit();setMute(!SFX.on)});
 const openGuide=()=>$('guide').classList.add('open');
 $('help').addEventListener('click',openGuide);$('phelp').addEventListener('click',openGuide);
 $('closeguide').addEventListener('click',()=>$('guide').classList.remove('open'));
-const MENU_TEXT='Race: out-earn three rival miners in a 5-minute shift. Free roam: no clock, just your fuel, your hull and the deep belt. '+
+const MENU_TEXT='Race: out-earn three rival miners in a 5-minute shift. Free roam: no clock and 3 ships; score as much as you can before you run out. '+
   (APP?'Touch anywhere and drag to steer: a joystick appears under your thumb.':'Hold the mouse to fly toward the cursor, drag on a touch screen, or use WASD / arrows.')+
   ' Your laser mines by itself. Heavy cargo slows you down, and crashes spill ore.';
-$('st-p').textContent=MENU_TEXT;
+const menuText=()=>MENU_TEXT+(save.roamBest?' Free roam best: '+Math.floor(save.roamBest).toLocaleString()+'.':'');
+$('st-p').textContent=menuText();
 function toMenu(){
   running=false;paused=false;joy=ptr=null;keys={};audioFrame(false,false);$('pause').hidden=true;syncShop();
-  $('st-h').textContent='Choose your run';$('st-p').textContent=MENU_TEXT;$('st-r').innerHTML='';
+  $('st-h').textContent='Choose your run';$('st-p').textContent=menuText();$('st-r').innerHTML='';
   $('go').textContent='Race the rivals';$('start').hidden=false;
 }
 $('pmenu').addEventListener('click',toMenu);
 function rowsRankMe(){return bots.filter(b=>(b.shift||0)>shiftMe).length}
 function startShift(m=mode){
-  mode=m;roamRecord=save.best;recordHit=false;$('tml').textContent=mode==='roam'?'Record':'Shift';
+  mode=m;roamRecord=save.best;recordHit=false;$('tml').textContent=mode==='roam'?'Score':'Shift';
+  lives=3;nextLife=1000;roamDeepest=0;$('lvbox').hidden=mode!=='roam';
   shiftT=0;shiftMe=0;fuelWarn=fuelOut=false;
   ship.x=0;ship.y=120;ship.vx=ship.vy=0;ship.cargo=[0,0,0,0];ship.hull=st().hull;ship.fuel=st().fuel;ship.inv=0;ship.knock=ship.daze=0;
   bots.forEach((b,i)=>{b.shift=0;b.cargo=0;b.val=0;b.vx=b.vy=0;b.x=Math.cos(i*2.1)*60;b.y=Math.sin(i*2.1)*60;startTrip(b)});
