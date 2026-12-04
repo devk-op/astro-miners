@@ -352,7 +352,8 @@ function botUpdate(b){
       }
     }
   }
-  const top=b.state==='ram'?S.max+1.6:S.max,sp=Math.hypot(b.vx,b.vy);if(sp>top&&!b.knock){b.vx*=top/sp;b.vy*=top/sp}
+  // rivals never cruise faster than your ship can fly (so you can catch them); their ram charge still gets a boost
+  const cruise=Math.min(S.max,st().max),top=b.state==='ram'?cruise+1.6:cruise,sp=Math.hypot(b.vx,b.vy);if(sp>top&&!b.knock){b.vx*=top/sp;b.vy*=top/sp}
   b.vx*=.985;b.vy*=.985;b.x+=b.vx;b.y+=b.vy;
   if(sp>.3&&b.state!=='mine')b.a=Math.atan2(b.vy,b.vx);else if(b.t)b.a=Math.atan2(b.t.y-b.y,b.t.x-b.x);
   for(const r of rocks){const dx=b.x-r.x,dy=b.y-r.y,d=Math.hypot(dx,dy);if(d<r.r+11){b.x=r.x+dx/d*(r.r+11);b.y=r.y+dy/d*(r.r+11)}}
@@ -423,23 +424,27 @@ function shipBumps(){
     const nx=dx/d,ny=dy/d,push=(24-d)/2;ship.x+=nx*push;ship.y+=ny*push;b.x-=nx*push;b.y-=ny*push;
     const rel=(b.vx-ship.vx)*nx+(b.vy-ship.vy)*ny;if(rel<=0)continue;
     const youIn=Math.max(0,-(ship.vx*nx+ship.vy*ny)),botIn=Math.max(0,b.vx*nx+b.vy*ny),youHit=youIn>=botIn;
-    ship.vx+=nx*rel/2;ship.vy+=ny*rel/2;b.vx-=nx*rel/2;b.vy-=ny*rel/2; // stop the closing motion first
-    const hard=rel>=1.2&&b.bump<=0;
+    const headOn=youIn>=1.5&&botIn>=1.5; // both charging: a mutual crash, nobody is the victim
+    if(headOn){ship.vx+=nx*youIn;ship.vy+=ny*youIn;b.vx-=nx*botIn;b.vy-=ny*botIn} // both stop dead, then get pushed apart equally
+    else{ship.vx+=nx*rel/2;ship.vy+=ny*rel/2;b.vx-=nx*rel/2;b.vy-=ny*rel/2} // stop the closing motion first
+    const drive=youHit?youIn:botIn,hard=(rel>=1.2||drive>=2)&&b.bump<=0; // driving hard into a ship counts even if it's fleeing
     let knocked=0,lost=0;
     if(hard){b.bump=30;
-      const share=youHit?Math.min(.6,.12*rel):Math.min(.2,.04*rel); // rammed rivals spill a lot, rammers a little
+      const force=Math.max(rel,drive*.8),share=headOn?Math.min(.35,.07*force):youHit?Math.min(.6,.12*force):Math.min(.2,.04*force); // rammed rivals spill a lot, rammers a little
       if(b.cargo>0){const lose=Math.min(b.cargo,Math.round(b.cargo*share)+(youHit?1:0)),avg=b.val/b.cargo;
         const o=ORES.reduce((best,x,i)=>Math.abs(x.v-avg)<Math.abs(ORES[best].v-avg)?i:best,0);
         for(let k=0;k<lose;k++){const a=rnd(0,6.283),s=rnd(1.5,3);
           chunks.push({x:b.x,y:b.y,vx:Math.cos(a)*s+b.vx*.3,vy:Math.sin(a)*s+b.vy*.3,o,t:0,by:'bot',lock:40,botLock:40})}
         b.cargo-=lose;b.val=Math.max(0,b.val-lose*ORES[o].v);knocked=lose}
-      if(!ship.inv){ship.hull-=rel*(youHit?1.5:4);ship.inv=30;if(!youHit)lost=spill(rel*.8);if(ship.hull<=0)wreck()}}
+      if(!ship.inv){ship.hull-=force*(headOn?2.5:youHit?1.5:4);ship.inv=30;if(headOn||!youHit)lost=spill(force*(headOn?.5:.8));if(ship.hull<=0)wreck()}}
     // the shove: victim flies off, attacker recoils a little; a heavy hold resists
-    const J=Math.min(9,rel*(hard?2.2:1.1)),load=youHit?b.cargo/bst(b).cap:cargoN()/st().cap,far=J*.7/(1+.6*load),near=J*.15;
-    if(youHit){b.vx-=nx*far;b.vy-=ny*far;ship.vx+=nx*near;ship.vy+=ny*near;if(hard){b.knock=45;b.daze=30;ship.knock=8;ship.daze=8}}
+    const J=Math.min(9,Math.max(rel,drive*.8)*(hard?2.2:1.1)),load=youHit?b.cargo/bst(b).cap:cargoN()/st().cap,far=J*.7/(1+.6*load),near=J*.15;
+    if(headOn){const half=J*.45;b.vx-=nx*half;b.vy-=ny*half;ship.vx+=nx*half;ship.vy+=ny*half;if(hard){b.knock=ship.knock=30;b.daze=ship.daze=18}}
+    else if(youHit){b.vx-=nx*far;b.vy-=ny*far;ship.vx+=nx*near;ship.vy+=ny*near;if(hard){b.knock=45;b.daze=30;ship.knock=8;ship.daze=8}}
     else{ship.vx+=nx*far;ship.vy+=ny*far;b.vx-=nx*near;b.vy-=ny*near;if(hard){ship.knock=45;ship.daze=30;b.knock=8;b.daze=8}}
     if(!hard)continue;
-    toast(youHit?'You rammed '+b.name+(knocked?': '+knocked+' ore knocked loose!':'!'):b.name+' rammed you'+(lost?': you lost '+lost+' ore':'!'));
+    if(headOn&&b.state==='ram')b.state='seek';
+    toast(headOn?'Head-on crash with '+b.name+'!'+(knocked||lost?' '+knocked+' ore loose, you lost '+lost:''):youHit?'You rammed '+b.name+(knocked?': '+knocked+' ore knocked loose!':'!'):b.name+' rammed you'+(lost?': you lost '+lost+' ore':'!'));
     sfx.clang();
     for(let i=0;i<10;i++)sparks.push({x:(ship.x+b.x)/2,y:(ship.y+b.y)/2,vx:rnd(-3,3),vy:rnd(-3,3),l:rnd(14,26),c:'#ffd23f'})}
 }
