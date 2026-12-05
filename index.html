@@ -228,7 +228,7 @@ const fresh=()=>({cr:0,earned:0,lv:{laser:0,cargo:0,magnet:0,hull:0,engine:0,tan
 let save=fresh();
 try{const s=JSON.parse(store.get('astro-miners')||'null');if(s&&s.lv){save=Object.assign(fresh(),s);save.lv=Object.assign(fresh().lv,s.lv);if(!Array.isArray(save.bots)||save.bots.length!==3)save.bots=fresh().bots}}catch(e){}
 const persist=()=>store.set('astro-miners',JSON.stringify(save));
-const st=()=>{const l=save.lv;return{dps:22*1.45**l.laser,range:150+18*l.laser,cap:20+15*l.cargo,mag:70+30*l.magnet,hull:100+50*l.hull,acc:.16+.035*l.engine,max:4.2+.8*l.engine,fuel:100+45*l.tank}};
+const st=()=>{const l=save.lv;return{dps:22*1.45**Math.min(l.laser,4)*1.22**Math.max(0,l.laser-4),range:150+18*l.laser,cap:20+15*l.cargo,mag:70+30*l.magnet,hull:100+50*l.hull,acc:.16+.035*l.engine,max:4.2+.8*l.engine,fuel:100+45*l.tank}};
 const cost=u=>Math.round(u.base*1.75**save.lv[u.k]);
 const REPAIR_CR=.8,FUEL_CR=.3; // credits per hull point / per unit of fuel
 
@@ -291,7 +291,11 @@ const bots=BOTDEF.map((d,i)=>{const a=i*2.1;return{...d,mem:save.bots[i],x:Math.
 const botLv=b=>Math.min(12,Math.floor(Math.log(b.mem.earned/60+1)/Math.log(1.75)));
 // rivals start 15% stronger and gain 6% per race you win (up to 10 wins), so they keep pace with you
 const rivalSkill=()=>1.15+.06*Math.min(save.wins||0,10);
-const bst=b=>{const l=botLv(b),k=rivalSkill();return{dps:18*1.38**l*k,range:130,cap:Math.round((18+11*l)*k),acc:(.13+.02*l)*k,max:Math.min(7.5,(3.3+.35*l)*Math.sqrt(k))}};
+// rivals also never fall far behind your gear: each stat is at least 90% of yours, +3% per win (up to 120%)
+const rivalPace=()=>.9+.03*Math.min(save.wins||0,10);
+const bst=b=>{const l=botLv(b),k=rivalSkill(),y=st(),p=rivalPace();
+  return{dps:Math.max(18*1.38**l*k,y.dps*p),range:Math.max(130,Math.round(y.range*.9)),cap:Math.round(Math.max((18+11*l)*k,y.cap*p)),
+    acc:Math.max((.13+.02*l)*k,y.acc*p),max:Math.max(Math.min(7.5,(3.3+.35*l)*Math.sqrt(k)),y.max*Math.min(p,1.05))}};
 function pickBand(b){
   if(b.kind==='thief'){const d=Math.hypot(ship.x,ship.y);let k=0;BANDS.forEach((r,i)=>{if(d>=r[0])k=i});return k}
   if(Math.random()<.2)return b.bands[Math.random()*b.bands.length|0];
@@ -420,14 +424,15 @@ function spill(rel){const n=cargoN();if(!n)return 0;
 // shoved away (less if its hold is heavy), dazed briefly, and takes the damage and most of the spill
 function shipBumps(){
   for(const b of bots){if(b.bump>0)b.bump--;
-    const dx=ship.x-b.x,dy=ship.y-b.y,d=Math.hypot(dx,dy);if(d>=24||d===0)continue;b.hitYou=true;
-    const nx=dx/d,ny=dy/d,push=(24-d)/2;ship.x+=nx*push;ship.y+=ny*push;b.x-=nx*push;b.y-=ny*push;
+    // ships collide as soon as their hulls visibly touch (the drawn ship is ~30 px across)
+    const dx=ship.x-b.x,dy=ship.y-b.y,d=Math.hypot(dx,dy);if(d>=30||d===0)continue;b.hitYou=true;
+    const nx=dx/d,ny=dy/d,push=(30-d)/2;ship.x+=nx*push;ship.y+=ny*push;b.x-=nx*push;b.y-=ny*push;
     const rel=(b.vx-ship.vx)*nx+(b.vy-ship.vy)*ny;if(rel<=0)continue;
     const youIn=Math.max(0,-(ship.vx*nx+ship.vy*ny)),botIn=Math.max(0,b.vx*nx+b.vy*ny),youHit=youIn>=botIn;
     const headOn=youIn>=1.5&&botIn>=1.5; // both charging: a mutual crash, nobody is the victim
     if(headOn){ship.vx+=nx*youIn;ship.vy+=ny*youIn;b.vx-=nx*botIn;b.vy-=ny*botIn} // both stop dead, then get pushed apart equally
     else{ship.vx+=nx*rel/2;ship.vy+=ny*rel/2;b.vx-=nx*rel/2;b.vy-=ny*rel/2} // stop the closing motion first
-    const drive=youHit?youIn:botIn,hard=(rel>=1.2||drive>=2)&&b.bump<=0; // driving hard into a ship counts even if it's fleeing
+    const drive=youHit?youIn:botIn,hard=(rel>=1||drive>=1.4)&&b.bump<=0; // driving into a ship counts even if it's fleeing or you're on a half joystick
     let knocked=0,lost=0;
     if(hard){b.bump=30;
       const force=Math.max(rel,drive*.8),share=headOn?Math.min(.35,.07*force):youHit?Math.min(.6,.12*force):Math.min(.2,.04*force); // rammed rivals spill a lot, rammers a little
@@ -438,10 +443,11 @@ function shipBumps(){
         b.cargo-=lose;b.val=Math.max(0,b.val-lose*ORES[o].v);knocked=lose}
       if(!ship.inv){ship.hull-=force*(headOn?2.5:youHit?1.5:4);ship.inv=30;if(headOn||!youHit)lost=spill(force*(headOn?.5:.8));if(ship.hull<=0)wreck()}}
     // the shove: victim flies off, attacker recoils a little; a heavy hold resists
-    const J=Math.min(9,Math.max(rel,drive*.8)*(hard?2.2:1.1)),load=youHit?b.cargo/bst(b).cap:cargoN()/st().cap,far=J*.7/(1+.6*load),near=J*.15;
-    if(headOn){const half=J*.45;b.vx-=nx*half;b.vy-=ny*half;ship.vx+=nx*half;ship.vy+=ny*half;if(hard){b.knock=ship.knock=30;b.daze=ship.daze=18}}
-    else if(youHit){b.vx-=nx*far;b.vy-=ny*far;ship.vx+=nx*near;ship.vy+=ny*near;if(hard){b.knock=45;b.daze=30;ship.knock=8;ship.daze=8}}
-    else{ship.vx+=nx*far;ship.vy+=ny*far;b.vx-=nx*near;b.vy-=ny*near;if(hard){ship.knock=45;ship.daze=30;b.knock=8;b.daze=8}}
+    // every real contact shoves (with a minimum), and the knock window lifts speed caps so the push isn't erased
+    const J=Math.min(9,Math.max(hard?2.8:1.6,Math.max(rel,drive*.8)*(hard?2.2:1.3))),load=youHit?b.cargo/bst(b).cap:cargoN()/st().cap,far=J*.7/(1+.6*load),near=J*.15;
+    if(headOn){const half=J*.45;b.vx-=nx*half;b.vy-=ny*half;ship.vx+=nx*half;ship.vy+=ny*half;b.knock=ship.knock=hard?30:15;b.daze=ship.daze=hard?18:8}
+    else if(youHit){b.vx-=nx*far;b.vy-=ny*far;ship.vx+=nx*near;ship.vy+=ny*near;b.knock=hard?45:20;b.daze=hard?30:10;ship.knock=6;if(hard)ship.daze=8}
+    else{ship.vx+=nx*far;ship.vy+=ny*far;b.vx-=nx*near;b.vy-=ny*near;ship.knock=hard?45:20;ship.daze=hard?30:10;b.knock=6;if(hard)b.daze=8}
     if(!hard)continue;
     if(headOn&&b.state==='ram')b.state='seek';
     toast(headOn?'Head-on crash with '+b.name+'!'+(knocked||lost?' '+knocked+' ore loose, you lost '+lost:''):youHit?'You rammed '+b.name+(knocked?': '+knocked+' ore knocked loose!':'!'):b.name+' rammed you'+(lost?': you lost '+lost+' ore':'!'));
